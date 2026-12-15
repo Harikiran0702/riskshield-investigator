@@ -9,6 +9,7 @@ import asyncio
 import json
 import time
 import uuid
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -18,6 +19,14 @@ from investigator.agent.decision_log import DecisionLog
 from investigator.agent.evidence import EvidenceGateway
 from investigator.agent.graph import build_graph
 from investigator.config import Settings
+from investigator.evals.pacing import DailyQuotaExhausted
+
+
+@dataclass
+class RunReport:
+    finished: list[dict] = field(default_factory=list)
+    remaining: int = 0
+    quota_exhausted: bool = False
 
 
 def load_results(path: Path) -> dict[str, dict]:
@@ -44,6 +53,8 @@ async def run_case(graph: Any, case: dict, run_name: str, model_name: str) -> di
     try:
         await graph.ainvoke({"transaction_id": case["transaction_id"]}, config)
         values = (await graph.aget_state(config)).values
+    except DailyQuotaExhausted:
+        raise
     except Exception as error:  # record and move on; the case reruns next time
         record.update(error=f"{type(error).__name__}: {error}"[:500])
         return record
@@ -72,8 +83,12 @@ async def run(
     run_name: str,
     concurrency: int = 2,
     on_result=None,
-) -> list[dict]:
-    """Run every case not already in `path`. `model` must have the tools bound."""
+) -> RunReport:
+    """Run every case not already in `path`. `model` must have the tools bound.
+
+    If the model API's daily quota runs out, it stops starting new cases and reports
+    `quota_exhausted`; every case that finished is saved, and running again resumes with
+    the cases still missing."""
     done = load_results(path)
     todo = [c for c in cases if c["transaction_id"] not in done]
     graph = build_graph(model, gateway, settings, DecisionLog(), InMemorySaver())
@@ -81,10 +96,17 @@ async def run(
     semaphore = asyncio.Semaphore(concurrency)
     lock = asyncio.Lock()
     finished: list[dict] = []
+    quota_hit = asyncio.Event()
 
     async def one(case: dict) -> None:
         async with semaphore:
-            record = await run_case(graph, case, run_name, settings.llm_model)
+            if quota_hit.is_set():
+                return
+            try:
+                record = await run_case(graph, case, run_name, settings.llm_model)
+            except DailyQuotaExhausted:
+                quota_hit.set()  # this case is not recorded, so it reruns on resume
+                return
         async with lock:
             with path.open("a", encoding="utf-8") as handle:
                 handle.write(json.dumps(record, default=str) + "\n")
@@ -93,4 +115,4 @@ async def run(
                 on_result(record, len(finished), len(todo))
 
     await asyncio.gather(*(one(c) for c in todo))
-    return finished
+    return RunReport(finished, len(todo) - len(finished), quota_hit.is_set())

@@ -89,7 +89,7 @@ investigator-eval judge --name baseline   # LLM judge rates every claim (live mo
 investigator-eval score --name baseline --gate
 ```
 
-`run` and `judge` save one line per case as they go, so a run that stops (for example on a free-tier daily quota) picks up where it left off. `score` is offline and deterministic.
+`run` and `judge` save one line per case as they go. They pace model calls to 5 a minute by default to stay inside Gemini's free tier (change it with `--rpm` or `INVESTIGATOR_EVAL_RPM`), wait and retry when the API asks them to slow down, and stop cleanly when the daily quota is used up. Running the same command again picks up where it left off. `score` is offline and deterministic.
 
 What is scored:
 

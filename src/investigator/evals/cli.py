@@ -22,6 +22,7 @@ from investigator.evals import (
     judge_path,
     results_path,
 )
+from investigator.evals.pacing import DailyQuotaExhausted, PacedModel, RateLimiter
 from investigator.evals.runner import load_results
 from investigator.evals.scoring import gate, load_thresholds, report, score
 
@@ -35,8 +36,23 @@ def load_judgements(name: str) -> dict[str, list[dict]]:
 
 
 def _progress(record: dict, done: int, total: int) -> None:
-    status = record.get("error") or record.get("recommendation")
+    status = (record.get("error") or record.get("recommendation"))[:200]
     print(f"[{done}/{total}] {record['transaction_id']}: {status}", flush=True)
+
+
+def _waiting(seconds: float) -> None:
+    print(f"  Rate limited by the model API; waiting {seconds:.0f} s and retrying.", flush=True)
+
+
+def _pace(model, args: argparse.Namespace) -> PacedModel:
+    return PacedModel(model, RateLimiter(args.rpm), on_wait=_waiting)
+
+
+def _eval_settings(model_env: str | None = None) -> Settings:
+    settings = Settings.from_env()
+    model = os.environ.get(model_env) if model_env else None
+    # PacedModel does the waiting and retrying, honouring the API's requested delay.
+    return dataclasses.replace(settings, llm_model=model or settings.llm_model, llm_max_retries=1)
 
 
 async def _run(args: argparse.Namespace) -> None:
@@ -45,13 +61,13 @@ async def _run(args: argparse.Namespace) -> None:
     from investigator.agent.llm import build_chat_model
     from investigator.evals.runner import run
 
-    settings = dataclasses.replace(Settings.from_env(), llm_max_retries=6)
+    settings = _eval_settings()
     cases = dataset.load(DATASET_PATH)[: args.limit]
     async with stdio_client() as client:
         gateway = EvidenceGateway(client)
         await gateway.load_tools()
-        model = bind_model(build_chat_model(settings), gateway)
-        await run(
+        model = _pace(bind_model(build_chat_model(settings), gateway), args)
+        report = await run(
             cases,
             results_path(args.name),
             model,
@@ -61,35 +77,55 @@ async def _run(args: argparse.Namespace) -> None:
             concurrency=args.concurrency,
             on_result=_progress,
         )
+    # Raised outside the MCP session so it is not wrapped in an exception group.
+    if report.quota_exhausted:
+        raise DailyQuotaExhausted(
+            f"Daily quota used up; {len(report.finished)} cases finished this time, "
+            f"{report.remaining} still to run."
+        )
 
 
 async def _judge(args: argparse.Namespace) -> None:
     from investigator.agent.llm import build_chat_model
     from investigator.evals.judge import judge_case
 
-    settings = dataclasses.replace(
-        Settings.from_env(),
-        llm_model=os.environ.get("INVESTIGATOR_JUDGE_MODEL") or Settings.from_env().llm_model,
-        llm_max_retries=6,
-    )
-    model = build_chat_model(settings)
+    model = _pace(build_chat_model(_eval_settings("INVESTIGATOR_JUDGE_MODEL")), args)
     results = load_results(results_path(args.name))
     todo = [r for tid, r in results.items() if tid not in load_judgements(args.name)]
     path = judge_path(args.name)
     semaphore = asyncio.Semaphore(args.concurrency)
+    quota_hit = asyncio.Event()
 
     async def one(i: int, record: dict) -> None:
         async with semaphore:
+            if quota_hit.is_set():
+                return
             try:
                 verdicts = await judge_case(model, record["case_file"], record["evidence"])
                 row = {"transaction_id": record["transaction_id"], "verdicts": verdicts}
+            except DailyQuotaExhausted:
+                quota_hit.set()
+                return
             except Exception as error:
                 row = {"transaction_id": record["transaction_id"], "error": str(error)[:500]}
         with path.open("a", encoding="utf-8") as handle:
             handle.write(json.dumps(row) + "\n")
-        print(f"[{i}/{len(todo)}] {record['transaction_id']}: {row.get('error', 'judged')}")
+        print(f"[{i}/{len(todo)}] {record['transaction_id']}: {row.get('error', 'judged')[:200]}")
 
     await asyncio.gather(*(one(i, r) for i, r in enumerate(todo, start=1)))
+    if quota_hit.is_set():
+        raise DailyQuotaExhausted("Daily quota used up while judging.")
+
+
+def _resumable(coro, command: str, name: str) -> int:
+    try:
+        asyncio.run(coro)
+    except DailyQuotaExhausted as error:
+        print(f"\nStopped: {error}")
+        print("Everything finished so far is saved. When the quota resets, run the same command:")
+        print(f"    investigator-eval {command} --name {name}")
+        return 2
+    return 0
 
 
 def _score(args: argparse.Namespace) -> int:
@@ -115,7 +151,13 @@ def main(argv: list[str] | None = None) -> None:
     for name in ("run", "judge"):
         p = sub.add_parser(name)
         p.add_argument("--name", default="baseline", help="Results name under evals/results")
-        p.add_argument("--concurrency", type=int, default=2)
+        p.add_argument("--concurrency", type=int, default=1)
+        p.add_argument(
+            "--rpm",
+            type=float,
+            default=float(os.environ.get("INVESTIGATOR_EVAL_RPM") or 5),
+            help="Max model requests per minute (default 5, within Gemini's free tier)",
+        )
         if name == "run":
             p.add_argument("--limit", type=int, default=None, help="Only the first N cases")
     p = sub.add_parser("score")
@@ -128,9 +170,9 @@ def main(argv: list[str] | None = None) -> None:
         dataset.write(cases, DATASET_PATH)
         print(f"Wrote {len(cases)} cases to {DATASET_PATH}")
     elif args.command == "run":
-        asyncio.run(_run(args))
+        sys.exit(_resumable(_run(args), "run", args.name))
     elif args.command == "judge":
-        asyncio.run(_judge(args))
+        sys.exit(_resumable(_judge(args), "judge", args.name))
     else:
         sys.exit(_score(args))
 

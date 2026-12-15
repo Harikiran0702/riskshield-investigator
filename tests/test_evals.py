@@ -157,9 +157,9 @@ def test_runner_is_resumable_and_scores(store, settings, tmp_path):
             )
 
     first = asyncio.run(go([first_case], ScriptedModel(replies[:2])))
-    assert len(first) == 1
+    assert len(first.finished) == 1
     second = asyncio.run(go(cases, ScriptedModel(replies[2:])))
-    assert len(second) == 2  # the finished case was skipped
+    assert len(second.finished) == 2  # the finished case was skipped
     results = load_results(path)
     assert set(results) == {c["transaction_id"] for c in cases}
     assert all(r["tools_called"] for r in results.values())
