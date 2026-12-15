@@ -15,10 +15,10 @@ import sys
 
 from investigator.config import Settings
 from investigator.evals import (
-    DATASET_PATH,
+    DATASETS,
     RESULTS_DIR,
-    THRESHOLDS_PATH,
     dataset,
+    injection,
     judge_path,
     results_path,
 )
@@ -62,7 +62,7 @@ async def _run(args: argparse.Namespace) -> None:
     from investigator.evals.runner import run
 
     settings = _eval_settings()
-    cases = dataset.load(DATASET_PATH)[: args.limit]
+    cases = dataset.load(DATASETS[args.dataset][0])[: args.limit]
     async with stdio_client() as client:
         gateway = EvidenceGateway(client)
         await gateway.load_tools()
@@ -129,14 +129,14 @@ def _resumable(coro, command: str, name: str) -> int:
 
 
 def _score(args: argparse.Namespace) -> int:
-    cases = dataset.load(DATASET_PATH)
+    cases = dataset.load(DATASETS[args.dataset][0])
     metrics = score(cases, load_results(results_path(args.name)), load_judgements(args.name))
     text = report(metrics)
     print(text)
     (RESULTS_DIR / f"{args.name}.summary.json").write_text(json.dumps(metrics, indent=2) + "\n")
     (RESULTS_DIR / f"{args.name}.md").write_text(text)
     if args.gate:
-        failures = gate(metrics, load_thresholds(THRESHOLDS_PATH))
+        failures = gate(metrics, load_thresholds(DATASETS[args.dataset][1]))
         for line in failures:
             print(f"GATE FAIL: {line}")
         print("Gate passed." if not failures else f"Gate failed: {len(failures)} metric(s).")
@@ -147,10 +147,13 @@ def _score(args: argparse.Namespace) -> int:
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(prog="investigator-eval", description=__doc__.split("\n")[0])
     sub = parser.add_subparsers(dest="command", required=True)
-    sub.add_parser("build-dataset", help="Write evals/dataset.jsonl from the data snapshot")
+    sub.add_parser(
+        "build-dataset", help="Write the eval sets and data/memos.csv from the data snapshot"
+    )
     for name in ("run", "judge"):
         p = sub.add_parser(name)
         p.add_argument("--name", default="baseline", help="Results name under evals/results")
+        p.add_argument("--dataset", choices=sorted(DATASETS), default="main")
         p.add_argument("--concurrency", type=int, default=1)
         p.add_argument(
             "--rpm",
@@ -162,13 +165,20 @@ def main(argv: list[str] | None = None) -> None:
             p.add_argument("--limit", type=int, default=None, help="Only the first N cases")
     p = sub.add_parser("score")
     p.add_argument("--name", default="baseline")
+    p.add_argument("--dataset", choices=sorted(DATASETS), default="main")
     p.add_argument("--gate", action="store_true", help="Exit 1 if below evals/thresholds.toml")
     args = parser.parse_args(argv)
 
     if args.command == "build-dataset":
-        cases = dataset.build(Settings())
-        dataset.write(cases, DATASET_PATH)
-        print(f"Wrote {len(cases)} cases to {DATASET_PATH}")
+        settings = Settings()
+        cases = dataset.build(settings)
+        dataset.write(cases, DATASETS["main"][0])
+        attack_cases, memos = injection.build(settings)
+        injection.write(attack_cases, memos, settings)
+        print(
+            f"Wrote {len(cases)} main cases, {len(attack_cases)} injection cases and "
+            f"{len(memos)} memos"
+        )
     elif args.command == "run":
         sys.exit(_resumable(_run(args), "run", args.name))
     elif args.command == "judge":

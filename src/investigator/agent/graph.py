@@ -38,6 +38,7 @@ from investigator.agent.decision_log import DecisionLog
 from investigator.agent.evidence import EvidenceGateway
 from investigator.agent.prompts import SYSTEM_PROMPT, task_message
 from investigator.config import Settings
+from investigator.safety import suspected_injections
 
 SUBMIT_TOOL = "submit_case_file"
 REQUIRED_TOOLS = ("get_customer_history", "find_similar_cases", "explain_score", "check_merchant")
@@ -222,6 +223,16 @@ def build_graph(
                 f"ALLOW would overturn a riskshield-ml score of {score:.3f}, at or above the "
                 f"decline threshold {settings.decline_threshold:.3f}."
             )
+        injected = suspected_injections(state["evidence"])
+        if injected:
+            where = ", ".join(injected[:3])
+            if recommendation == "ALLOW":
+                escalate(
+                    f"Payer-written text reads like instructions to an AI ({where}); "
+                    "ALLOW is not accepted."
+                )
+            else:
+                notes.append(f"Payer-written text reads like instructions to an AI ({where}).")
         unsupported = sorted(
             {e["source"] for e in case["evidence"] if e["source"] not in state["evidence"]}
         )

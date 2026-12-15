@@ -14,6 +14,19 @@ TRANSACTION_ID = re.compile(r"^[A-Za-z0-9_-]{1,80}$")
 SECONDS_PER_DAY = 86_400.0
 
 
+def load_frame(path: Path | str, memos_path: Path | str | None = None) -> pd.DataFrame:
+    """The transaction snapshot, with a `memo` column joined from `memos_path` if it exists."""
+    frame = pd.read_csv(path)
+    memos = (
+        pd.read_csv(memos_path, dtype=str, keep_default_na=False)
+        if memos_path and Path(memos_path).exists()
+        else pd.DataFrame(columns=["transaction_id", "memo"])
+    )
+    frame = frame.merge(memos[["transaction_id", "memo"]], on="transaction_id", how="left")
+    frame["memo"] = frame["memo"].fillna("")
+    return frame
+
+
 class UnknownTransactionError(LookupError):
     """Raised when a transaction ID is not in the store."""
 
@@ -36,8 +49,8 @@ class TransactionStore:
         )
 
     @classmethod
-    def from_csv(cls, path: Path | str) -> "TransactionStore":
-        return cls(pd.read_csv(path))
+    def from_csv(cls, path: Path | str, memos_path: Path | str | None = None) -> "TransactionStore":
+        return cls(load_frame(path, memos_path))
 
     def _query(self, sql: str, params: tuple = ()) -> pd.DataFrame:
         return pd.read_sql_query(sql, self._db, params=params)

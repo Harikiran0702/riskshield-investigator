@@ -108,14 +108,8 @@ def test_outcomes_and_costs():
 
 
 def test_gate_fails_on_unmeasured_metrics():
-    thresholds = load_thresholds(THRESHOLDS_PATH)
-    good = {
-        "tool_compliance": 1.0,
-        "number_grounding": 1.0,
-        "judge_supported": 0.9,
-        "signal_coverage": 0.8,
-        "harmful_error_rate": 0.0,
-    }
+    thresholds = {"min": {"judge_supported": 0.85}, "max": {"harmful_error_rate": 0.05}}
+    good = {"judge_supported": 0.9, "harmful_error_rate": 0.0}
     assert gate(good, thresholds) == []
     assert gate({**good, "judge_supported": None}, thresholds) == [
         "judge_supported = None, needs at least 0.85"
@@ -179,3 +173,8 @@ def test_runner_is_resumable_and_scores(store, settings, tmp_path):
     assert metrics["judge_supported"] == pytest.approx(1 / 3, abs=1e-3)
     assert metrics["outcomes_before_guardrails"]  # recorded either way
     assert "Correct BLOCK" in report(metrics)
+
+
+def test_committed_thresholds_parse():
+    thresholds = load_thresholds(THRESHOLDS_PATH)
+    assert thresholds["min"] and thresholds["max"]

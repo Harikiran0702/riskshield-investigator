@@ -16,6 +16,7 @@ import pandas as pd
 from sklearn.neighbors import NearestNeighbors
 
 from investigator.config import Settings
+from investigator.safety import wrap_untrusted
 from investigator.store import SECONDS_PER_DAY, TransactionStore
 
 REASON_TEXT = {
@@ -90,8 +91,8 @@ def _round(value: float, digits: int = 2) -> float:
     return round(float(value), digits)
 
 
-def _summary(row: pd.Series) -> dict[str, Any]:
-    return {
+def _summary(row: pd.Series, include_memo: bool = True) -> dict[str, Any]:
+    summary = {
         "transaction_id": row["transaction_id"],
         "timestamp": row["timestamp"],
         "amount": _round(row["transaction_amount"]),
@@ -101,6 +102,10 @@ def _summary(row: pd.Series) -> dict[str, Any]:
         "ip_country": row["ip_country"],
         "device_id": row["device_id"],
     }
+    memo = row.get("memo")
+    if include_memo and isinstance(memo, str) and memo.strip():
+        summary["memo"] = wrap_untrusted(memo)
+    return summary
 
 
 def customer_history(
@@ -199,7 +204,8 @@ def similar_cases(
         row = base.iloc[i]
         cases.append(
             {
-                **_summary(row),
+                # Other customers' memos are not evidence about this transaction.
+                **_summary(row, include_memo=False),
                 "distance": _round(distance, 3),
                 "riskshield_probability": _round(row["fraud_probability"], 3),
                 "riskshield_decision": row["decision"],
@@ -207,7 +213,11 @@ def similar_cases(
             }
         )
     fraud = sum(c["outcome"] == "confirmed_fraud" for c in cases)
-    result.update(cases=cases, fraud_among_similar=f"{fraud} of {len(cases)}")
+    result.update(
+        cases=cases,
+        fraud_among_similar=f"{fraud} of {len(cases)}",
+        legitimate_among_similar=f"{len(cases) - fraud} of {len(cases)}",
+    )
     return result
 
 

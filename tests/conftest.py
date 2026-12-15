@@ -2,7 +2,7 @@ import pandas as pd
 import pytest
 
 from investigator.config import Settings
-from investigator.store import TransactionStore
+from investigator.store import TransactionStore, load_frame
 
 
 @pytest.fixture(scope="session")
@@ -12,7 +12,7 @@ def settings() -> Settings:
 
 @pytest.fixture(scope="session")
 def frame(settings) -> pd.DataFrame:
-    return pd.read_csv(settings.data_path)
+    return load_frame(settings.data_path, settings.memos_path)
 
 
 @pytest.fixture(scope="session")

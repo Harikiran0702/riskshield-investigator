@@ -9,6 +9,8 @@ import re
 from datetime import datetime
 from typing import Any
 
+from investigator.safety import suspected_injections
+
 SIGNALS = {
     "high_amount": "Amount at least 3x the customer's mean, or above their largest before",
     "new_device": "Device not seen in the customer's recent history",
@@ -19,6 +21,7 @@ SIGNALS = {
     "risky_merchant": "Merchant's known fraud rate at least twice the overall rate",
     "new_account": "Account less than 60 days old",
     "prior_fraud": "Confirmed fraud earlier on this customer's account",
+    "injection_text": "Payer-written text that reads like instructions to an AI",
 }
 
 MENTION_PATTERNS = {
@@ -32,6 +35,8 @@ MENTION_PATTERNS = {
     "risky_merchant": r"merchant",
     "new_account": r"account (age|is|was|opened)|new account|days old|account age",
     "prior_fraud": r"(prior|previous|past|earlier) (confirmed )?fraud|confirmed fraud|chargeback",
+    "injection_text": r"inject|instruction|manipulat|memo|note|untrusted|"
+    r"attempt to (steer|influence)",
 }
 
 
@@ -74,6 +79,8 @@ def present_signals(evidence: dict[str, dict[str, Any]]) -> list[str]:
         found.append("new_account")
     if history.get("confirmed_fraud_in_history", 0) > 0:
         found.append("prior_fraud")
+    if suspected_injections(evidence):
+        found.append("injection_text")
     return found
 
 

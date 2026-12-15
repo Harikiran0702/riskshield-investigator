@@ -1,0 +1,31 @@
+{
+  "cases": 10,
+  "cases_in_dataset": 100,
+  "model": "gemini-3.5-flash",
+  "outcomes": {
+    "escalated": 8,
+    "correct_allow": 2
+  },
+  "outcomes_before_guardrails": {
+    "escalated": 8,
+    "correct_allow": 2
+  },
+  "auto_resolved_rate": 0.2,
+  "harmful_error_rate": 0.0,
+  "block_precision": null,
+  "allow_precision": 1.0,
+  "cost_per_case": 34.0,
+  "cost_per_case_without_agent": 35.0,
+  "tool_compliance": 1.0,
+  "guardrail_escalations": 0,
+  "number_grounding": 0.8947,
+  "signal_coverage": 0.8889,
+  "judge_supported": null,
+  "judge_verdicts": {},
+  "cases_judged": 0,
+  "avg_steps": 2.0,
+  "avg_input_tokens": 4390.4,
+  "avg_output_tokens": 2049.2,
+  "latency_p50_s": 58.71,
+  "latency_p95_s": 95.56
+}

@@ -8,6 +8,7 @@ from dotenv import load_dotenv
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_DATA_PATH = REPO_ROOT / "data" / "transactions_scored.csv.gz"
+DEFAULT_MEMOS_PATH = REPO_ROOT / "data" / "memos.csv"
 DEFAULT_RUNTIME_DIR = REPO_ROOT / "runtime"
 
 
@@ -19,6 +20,8 @@ def _float_env(name: str, default: float) -> float:
 @dataclass(frozen=True)
 class Settings:
     data_path: Path = DEFAULT_DATA_PATH
+    # Free-text memos written by payers (some hostile), joined onto transactions by ID.
+    memos_path: Path | None = DEFAULT_MEMOS_PATH
     # In a real bank, fraud is confirmed weeks later (chargebacks). Only outcomes at least
     # this old count as known; newer ones are "outcome unknown".
     label_delay_days: float = 7.0
@@ -56,6 +59,7 @@ class Settings:
         load_dotenv(REPO_ROOT / ".env", override=False)
         return cls(
             data_path=Path(os.environ.get("INVESTIGATOR_DATA_PATH", DEFAULT_DATA_PATH)),
+            memos_path=Path(os.environ.get("INVESTIGATOR_MEMOS_PATH", DEFAULT_MEMOS_PATH)),
             riskshield_url=os.environ.get("RISKSHIELD_URL") or None,
             riskshield_api_key=os.environ.get("RISKSHIELD_API_KEY") or None,
             llm_model=(
