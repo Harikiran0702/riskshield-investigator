@@ -61,15 +61,21 @@ If `INVESTIGATOR_API_KEY` is set, every call except `/health` needs it in the `X
 
 ### Run it
 
-Get a Gemini API key from Google AI Studio, then:
+Get a Gemini API key from Google AI Studio and put it in a `.env` file (copy `.env.example`; `.env` is git-ignored):
+
+```
+GEMINI_API_KEY=your-key
+GEMINI_MODEL=gemini-3.5-flash
+```
+
+Then:
 
 ```powershell
-$env:GOOGLE_API_KEY = "your-key"
 investigate TXN-0029993         # one case in the terminal, you act as the analyst
 uvicorn investigator.api:app    # or the API, docs at http://127.0.0.1:8000/docs
 ```
 
-To use Vertex AI instead, set `GOOGLE_GENAI_USE_VERTEXAI=true`, `GOOGLE_CLOUD_PROJECT` and `GOOGLE_CLOUD_LOCATION`, and sign in with `gcloud auth application-default login`. The model defaults to `gemini-flash-latest`; change it with `INVESTIGATOR_MODEL`.
+To use Vertex AI instead, set `GOOGLE_GENAI_USE_VERTEXAI=true`, `GOOGLE_CLOUD_PROJECT` and `GOOGLE_CLOUD_LOCATION`, and sign in with `gcloud auth application-default login`. The model defaults to `gemini-3.5-flash`; change it with `GEMINI_MODEL`.
 
 The tests do not call any model: they drive the graph with a scripted stand-in, so they run offline and give the same result every time.
 

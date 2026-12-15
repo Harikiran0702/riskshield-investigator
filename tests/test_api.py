@@ -93,3 +93,18 @@ def test_api_key_required_when_configured(store, tmp_path, late_review_id):
         assert client.post("/investigations", json=payload).status_code == 401
         ok = client.post("/investigations", json=payload, headers={"X-API-Key": "secret"})
         assert ok.status_code == 201
+
+
+def test_settings_read_model_from_env_file(monkeypatch, tmp_path):
+    import investigator.config as config
+
+    env_file = tmp_path / ".env"
+    env_file.write_text("GEMINI_API_KEY =test-key\nGEMINI_MODEL=gemini-test-model\n")
+    monkeypatch.setattr(config, "REPO_ROOT", tmp_path)
+    monkeypatch.delenv("GEMINI_MODEL", raising=False)
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.delenv("INVESTIGATOR_MODEL", raising=False)
+    assert config.Settings.from_env().llm_model == "gemini-test-model"
+    assert config.os.environ["GEMINI_API_KEY"] == "test-key"
+    monkeypatch.delenv("GEMINI_MODEL")
+    monkeypatch.delenv("GEMINI_API_KEY")

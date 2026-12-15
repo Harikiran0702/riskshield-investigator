@@ -8,8 +8,8 @@ from investigator.config import Settings
 def build_chat_model(settings: Settings) -> BaseChatModel:
     """Gemini through the Google Gen AI SDK.
 
-    Uses the Gemini API with GOOGLE_API_KEY, or Vertex AI when GOOGLE_GENAI_USE_VERTEXAI=true
-    (with GOOGLE_CLOUD_PROJECT and GOOGLE_CLOUD_LOCATION set).
+    Uses the Gemini API with GEMINI_API_KEY (or GOOGLE_API_KEY), or Vertex AI when
+    GOOGLE_GENAI_USE_VERTEXAI=true (with GOOGLE_CLOUD_PROJECT and GOOGLE_CLOUD_LOCATION set).
     """
     from langchain_google_genai import ChatGoogleGenerativeAI
 

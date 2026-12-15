@@ -4,6 +4,8 @@ import os
 from dataclasses import dataclass
 from pathlib import Path
 
+from dotenv import load_dotenv
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_DATA_PATH = REPO_ROOT / "data" / "transactions_scored.csv.gz"
 DEFAULT_RUNTIME_DIR = REPO_ROOT / "runtime"
@@ -28,7 +30,7 @@ class Settings:
     request_timeout_s: float = 5.0
 
     # Agent
-    llm_model: str = "gemini-flash-latest"
+    llm_model: str = "gemini-3.5-flash"
     # USD per 1M tokens, used to report cost per case. Set them from the provider's
     # pricing page for the model in use; 0 means cost is not reported.
     llm_input_price_per_m: float = 0.0
@@ -46,11 +48,18 @@ class Settings:
 
     @classmethod
     def from_env(cls) -> "Settings":
+        # Local secrets and overrides live in .env (git-ignored). Real environment
+        # variables win over the file.
+        load_dotenv(REPO_ROOT / ".env", override=False)
         return cls(
             data_path=Path(os.environ.get("INVESTIGATOR_DATA_PATH", DEFAULT_DATA_PATH)),
             riskshield_url=os.environ.get("RISKSHIELD_URL") or None,
             riskshield_api_key=os.environ.get("RISKSHIELD_API_KEY") or None,
-            llm_model=os.environ.get("INVESTIGATOR_MODEL") or cls.llm_model,
+            llm_model=(
+                os.environ.get("INVESTIGATOR_MODEL")
+                or os.environ.get("GEMINI_MODEL")
+                or cls.llm_model
+            ),
             llm_input_price_per_m=_float_env("INVESTIGATOR_INPUT_PRICE_PER_M", 0.0),
             llm_output_price_per_m=_float_env("INVESTIGATOR_OUTPUT_PRICE_PER_M", 0.0),
             runtime_dir=Path(os.environ.get("INVESTIGATOR_RUNTIME_DIR", DEFAULT_RUNTIME_DIR)),
