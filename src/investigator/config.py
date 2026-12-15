@@ -6,6 +6,12 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_DATA_PATH = REPO_ROOT / "data" / "transactions_scored.csv.gz"
+DEFAULT_RUNTIME_DIR = REPO_ROOT / "runtime"
+
+
+def _float_env(name: str, default: float) -> float:
+    value = os.environ.get(name)
+    return float(value) if value else default
 
 
 @dataclass(frozen=True)
@@ -21,10 +27,32 @@ class Settings:
     riskshield_api_key: str | None = None
     request_timeout_s: float = 5.0
 
+    # Agent
+    llm_model: str = "gemini-flash-latest"
+    # USD per 1M tokens, used to report cost per case. Set them from the provider's
+    # pricing page for the model in use; 0 means cost is not reported.
+    llm_input_price_per_m: float = 0.0
+    llm_output_price_per_m: float = 0.0
+    max_agent_steps: int = 8
+    # Below this confidence the agent may only ESCALATE.
+    min_confidence: float = 0.6
+    # riskshield-ml's cost-derived decline threshold. The agent may not ALLOW a transaction
+    # scored at or above it without escalating to a senior analyst.
+    decline_threshold: float = 0.633
+
+    # Service
+    runtime_dir: Path = DEFAULT_RUNTIME_DIR
+    api_key: str | None = None
+
     @classmethod
     def from_env(cls) -> "Settings":
         return cls(
             data_path=Path(os.environ.get("INVESTIGATOR_DATA_PATH", DEFAULT_DATA_PATH)),
             riskshield_url=os.environ.get("RISKSHIELD_URL") or None,
             riskshield_api_key=os.environ.get("RISKSHIELD_API_KEY") or None,
+            llm_model=os.environ.get("INVESTIGATOR_MODEL") or cls.llm_model,
+            llm_input_price_per_m=_float_env("INVESTIGATOR_INPUT_PRICE_PER_M", 0.0),
+            llm_output_price_per_m=_float_env("INVESTIGATOR_OUTPUT_PRICE_PER_M", 0.0),
+            runtime_dir=Path(os.environ.get("INVESTIGATOR_RUNTIME_DIR", DEFAULT_RUNTIME_DIR)),
+            api_key=os.environ.get("INVESTIGATOR_API_KEY") or None,
         )

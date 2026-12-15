@@ -39,3 +39,13 @@ def test_unknown_transaction_is_a_tool_error(store, settings):
 
     result = _run(go())
     assert result.is_error
+
+
+def test_expected_errors_reach_the_client_with_their_message(store, settings):
+    async def go():
+        async with Client(build_server(store, settings)) as client:
+            return await client.call_tool("explain_score", {"transaction_id": "TXN-NOPE"})
+
+    result = _run(go())
+    assert result.is_error
+    assert "Unknown transaction_id: TXN-NOPE" in result.content[0].text

@@ -1,0 +1,95 @@
+import pytest
+from agent_helpers import ScriptedModel, gather, submit
+from fastapi.testclient import TestClient
+from mcp import Client
+
+from investigator.api import create_app
+from investigator.config import Settings
+from investigator.mcp_server import build_server
+
+
+def make_client(store, tmp_path, replies, **settings_kwargs) -> TestClient:
+    settings = Settings(runtime_dir=tmp_path, **settings_kwargs)
+    app = create_app(
+        settings,
+        model_factory=lambda _: ScriptedModel(replies),
+        client_factory=lambda: Client(build_server(store, settings)),
+    )
+    return TestClient(app)
+
+
+@pytest.fixture
+def api(store, tmp_path, late_review_id):
+    with make_client(store, tmp_path, [gather(late_review_id), submit("BLOCK", 0.85)]) as client:
+        yield client
+
+
+def test_health(api):
+    assert api.get("/health").json()["status"] == "ok"
+
+
+def test_full_review_flow(api, late_review_id, tmp_path):
+    started = api.post("/investigations", json={"transaction_id": late_review_id})
+    assert started.status_code == 201
+    body = started.json()
+    assert body["status"] == "awaiting_review"
+    assert body["recommendation"] == "BLOCK"
+    assert body["usage"] == {
+        "agent_steps": 2,
+        "input_tokens": 2000,
+        "output_tokens": 200,
+        "cost_usd": None,
+    }
+    case_id = body["investigation_id"]
+
+    assert api.get(f"/investigations/{case_id}").json()["status"] == "awaiting_review"
+
+    reviewed = api.post(
+        f"/investigations/{case_id}/review", json={"analyst": "asha", "action": "approve"}
+    )
+    assert reviewed.status_code == 200
+    assert reviewed.json()["status"] == "closed"
+    assert reviewed.json()["final_decision"] == "BLOCK"
+
+    again = api.post(
+        f"/investigations/{case_id}/review", json={"analyst": "asha", "action": "approve"}
+    )
+    assert again.status_code == 409
+    assert (tmp_path / "decisions.sqlite").exists()
+
+
+def test_override_needs_a_note(api, late_review_id):
+    case_id = api.post("/investigations", json={"transaction_id": late_review_id}).json()[
+        "investigation_id"
+    ]
+    response = api.post(
+        f"/investigations/{case_id}/review",
+        json={"analyst": "asha", "action": "override", "final_decision": "ALLOW"},
+    )
+    assert response.status_code == 422
+    assert api.get(f"/investigations/{case_id}").json()["status"] == "awaiting_review"
+
+
+def test_unknown_transaction_and_investigation(api):
+    assert api.post("/investigations", json={"transaction_id": "TXN-NOPE"}).status_code == 404
+    assert api.post("/investigations", json={"transaction_id": "bad id!"}).status_code == 422
+    assert api.get("/investigations/nope").status_code == 404
+
+
+def test_cost_per_case_when_prices_are_set(store, tmp_path, late_review_id):
+    replies = [gather(late_review_id), submit()]
+    with make_client(
+        store, tmp_path, replies, llm_input_price_per_m=0.5, llm_output_price_per_m=3.0
+    ) as client:
+        body = client.post("/investigations", json={"transaction_id": late_review_id}).json()
+    # 2,000 input tokens at $0.50/M + 200 output tokens at $3/M
+    assert body["usage"]["cost_usd"] == pytest.approx(0.0016)
+
+
+def test_api_key_required_when_configured(store, tmp_path, late_review_id):
+    replies = [gather(late_review_id), submit()]
+    with make_client(store, tmp_path, replies, api_key="secret") as client:
+        payload = {"transaction_id": late_review_id}
+        assert client.post("/investigations", json=payload).status_code == 401
+        ok = client.post("/investigations", json=payload, headers={"X-API-Key": "secret"})
+        assert ok.status_code == 201

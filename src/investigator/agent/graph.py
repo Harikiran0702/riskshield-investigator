@@ -1,0 +1,283 @@
+"""The investigation workflow as a LangGraph state graph.
+
+    prepare -> agent <-> tools -> guardrails -> human_review (pauses) -> record
+                 |                    ^
+                 +-> nudge / fallback +
+
+- agent: the model picks tools to call, or submits the case file.
+- tools: runs evidence tools through MCP and checks a submitted case file. A case file is
+  rejected (and the model asked to fix it) if required evidence is missing or it does not
+  match the schema.
+- fallback: if the model has not produced a valid case file within the step budget, the
+  case is escalated to a human instead of looping forever.
+- guardrails: deterministic rules that can only make the outcome more cautious.
+- human_review: pauses the graph until an analyst approves or overrides.
+- record: writes the outcome to the decision log, which later feeds the evals.
+"""
+
+import json
+import operator
+from typing import Annotated, Any, Literal, TypedDict
+
+from langchain_core.language_models import BaseChatModel
+from langchain_core.messages import (
+    AIMessage,
+    AnyMessage,
+    HumanMessage,
+    SystemMessage,
+    ToolMessage,
+)
+from langchain_core.utils.function_calling import convert_to_openai_tool
+from langgraph.graph import END, START, StateGraph
+from langgraph.graph.message import add_messages
+from langgraph.types import Checkpointer, interrupt
+from pydantic import ValidationError
+
+from investigator.agent.case_file import CaseFile, Review
+from investigator.agent.decision_log import DecisionLog
+from investigator.agent.evidence import EvidenceGateway
+from investigator.agent.prompts import SYSTEM_PROMPT, task_message
+from investigator.config import Settings
+
+SUBMIT_TOOL = "submit_case_file"
+REQUIRED_TOOLS = ("get_customer_history", "find_similar_cases", "explain_score", "check_merchant")
+
+
+def _merge(left: dict, right: dict) -> dict:
+    return {**left, **right}
+
+
+class InvestigationState(TypedDict, total=False):
+    transaction_id: str
+    messages: Annotated[list[AnyMessage], add_messages]
+    steps: int
+    tools_called: Annotated[list[str], operator.add]
+    evidence: Annotated[dict[str, dict], _merge]
+    tool_errors: Annotated[dict[str, str], _merge]
+    input_tokens: Annotated[int, operator.add]
+    output_tokens: Annotated[int, operator.add]
+    case_file: dict[str, Any]
+    agent_recommendation: str
+    recommendation: str
+    guardrails: list[str]
+    review: dict[str, Any]
+    final_decision: str
+
+
+def submit_tool_spec() -> dict[str, Any]:
+    spec = convert_to_openai_tool(CaseFile)
+    spec["function"]["name"] = SUBMIT_TOOL
+    spec["function"]["description"] = (
+        "Submit the finished case file. Call once, after reading all evidence tool results."
+    )
+    return spec
+
+
+def bind_model(model: BaseChatModel, gateway: EvidenceGateway) -> Any:
+    """The model with the evidence tools and submit_case_file, required to call a tool."""
+    return model.bind_tools([*gateway.tool_specs, submit_tool_spec()], tool_choice="any")
+
+
+def build_graph(
+    model: Any,
+    gateway: EvidenceGateway,
+    settings: Settings,
+    decision_log: DecisionLog,
+    checkpointer: Checkpointer = None,
+):
+    """`model` must already have the tools bound (see `bind_model`)."""
+
+    def prepare(state: InvestigationState) -> dict:
+        return {
+            "messages": [
+                SystemMessage(SYSTEM_PROMPT),
+                HumanMessage(task_message(state["transaction_id"])),
+            ],
+            "steps": 0,
+            "tools_called": [],
+            "evidence": {},
+            "tool_errors": {},
+            "input_tokens": 0,
+            "output_tokens": 0,
+        }
+
+    async def agent(state: InvestigationState) -> dict:
+        response = await model.ainvoke(state["messages"])
+        usage = getattr(response, "usage_metadata", None) or {}
+        return {
+            "messages": [response],
+            "steps": state["steps"] + 1,
+            "input_tokens": int(usage.get("input_tokens", 0)),
+            "output_tokens": int(usage.get("output_tokens", 0)),
+        }
+
+    def after_agent(state: InvestigationState) -> Literal["tools", "nudge", "fallback"]:
+        last = state["messages"][-1]
+        if isinstance(last, AIMessage) and last.tool_calls:
+            return "tools"
+        return "fallback" if state["steps"] >= settings.max_agent_steps else "nudge"
+
+    def nudge(state: InvestigationState) -> dict:
+        return {
+            "messages": [
+                HumanMessage(
+                    "Reply only with tool calls: gather evidence, then call submit_case_file."
+                )
+            ]
+        }
+
+    async def tools(state: InvestigationState) -> dict:
+        calls = state["messages"][-1].tool_calls
+        evidence_calls = [c for c in calls if c["name"] != SUBMIT_TOOL]
+        messages: list[ToolMessage] = []
+        evidence: dict[str, dict] = {}
+        errors: dict[str, str] = {}
+        called: list[str] = []
+
+        for call in evidence_calls:
+            result = await gateway.call(call["name"], call["args"])
+            called.append(call["name"])
+            if result.ok:
+                evidence[call["name"]] = result.content
+                if call["name"] in state["tool_errors"]:
+                    errors[call["name"]] = ""  # a retry succeeded
+            else:
+                errors[call["name"]] = result.content["error"]
+            messages.append(
+                ToolMessage(
+                    json.dumps(result.content, default=str),
+                    tool_call_id=call["id"],
+                    name=call["name"],
+                    status="success" if result.ok else "error",
+                )
+            )
+
+        update: dict[str, Any] = {
+            "tools_called": called,
+            "evidence": evidence,
+            "tool_errors": errors,
+        }
+        for call in (c for c in calls if c["name"] == SUBMIT_TOOL):
+            problem = None
+            attempted = set(state["evidence"]) | set(state["tool_errors"])
+            missing = [t for t in REQUIRED_TOOLS if t not in attempted]
+            if evidence_calls:
+                problem = "Submit only after you have read the evidence tool results."
+            elif missing:
+                problem = f"Call these tools before submitting: {', '.join(missing)}."
+            else:
+                try:
+                    update["case_file"] = CaseFile.model_validate(call["args"]).model_dump()
+                except ValidationError as error:
+                    problem = f"The case file is invalid. Fix it and resubmit: {error}"
+            messages.append(
+                ToolMessage(
+                    problem or "Case file received.",
+                    tool_call_id=call["id"],
+                    name=SUBMIT_TOOL,
+                    status="error" if problem else "success",
+                )
+            )
+        update["messages"] = messages
+        return update
+
+    def after_tools(state: InvestigationState) -> Literal["guardrails", "agent", "fallback"]:
+        if state.get("case_file"):
+            return "guardrails"
+        return "fallback" if state["steps"] >= settings.max_agent_steps else "agent"
+
+    def fallback(state: InvestigationState) -> dict:
+        return {
+            "case_file": {
+                "summary": (
+                    "The agent did not produce a valid case file within "
+                    f"{settings.max_agent_steps} steps. Investigate manually."
+                ),
+                "evidence": [],
+                "recommendation": "ESCALATE",
+                "confidence": 0.0,
+                "rationale": "No valid case file; escalated by the step limit.",
+            },
+            "guardrails": ["Step limit reached without a valid case file."],
+        }
+
+    def guardrails(state: InvestigationState) -> dict:
+        case = state["case_file"]
+        recommendation = case["recommendation"]
+        notes = list(state.get("guardrails", []))
+        failed = sorted(name for name, error in state["tool_errors"].items() if error)
+
+        def escalate(reason: str) -> None:
+            nonlocal recommendation
+            notes.append(reason)
+            recommendation = "ESCALATE"
+
+        if failed and recommendation != "ESCALATE":
+            escalate(f"Evidence incomplete, tools failed: {', '.join(failed)}.")
+        if case["confidence"] < settings.min_confidence and recommendation != "ESCALATE":
+            escalate(f"Confidence {case['confidence']:.2f} is below {settings.min_confidence:.2f}.")
+        score = state["evidence"].get("explain_score", {}).get("fraud_probability")
+        if recommendation == "ALLOW" and score is not None and score >= settings.decline_threshold:
+            escalate(
+                f"ALLOW would overturn a riskshield-ml score of {score:.3f}, at or above the "
+                f"decline threshold {settings.decline_threshold:.3f}."
+            )
+        unsupported = sorted(
+            {e["source"] for e in case["evidence"] if e["source"] not in state["evidence"]}
+        )
+        if unsupported and recommendation != "ESCALATE":
+            escalate(f"Evidence cites tools that returned no data: {', '.join(unsupported)}.")
+        return {
+            "agent_recommendation": case["recommendation"],
+            "recommendation": recommendation,
+            "guardrails": notes,
+        }
+
+    def human_review(state: InvestigationState) -> dict:
+        answer = interrupt(
+            {
+                "transaction_id": state["transaction_id"],
+                "recommendation": state["recommendation"],
+                "case_file": state["case_file"],
+                "guardrails": state["guardrails"],
+            }
+        )
+        review = Review.model_validate(answer)
+        final = review.final_decision or state["recommendation"]
+        return {"review": review.model_dump(), "final_decision": final}
+
+    def record(state: InvestigationState, config) -> dict:
+        decision_log.record(
+            investigation_id=config["configurable"]["thread_id"],
+            transaction_id=state["transaction_id"],
+            agent_recommendation=state["agent_recommendation"],
+            recommendation=state["recommendation"],
+            final_decision=state["final_decision"],
+            review=state["review"],
+            confidence=state["case_file"]["confidence"],
+            tools_called=state["tools_called"],
+            input_tokens=state["input_tokens"],
+            output_tokens=state["output_tokens"],
+        )
+        return {}
+
+    graph = StateGraph(InvestigationState)
+    graph.add_node("prepare", prepare)
+    graph.add_node("agent", agent)
+    graph.add_node("nudge", nudge)
+    graph.add_node("tools", tools)
+    graph.add_node("fallback", fallback)
+    graph.add_node("guardrails", guardrails)
+    graph.add_node("human_review", human_review)
+    graph.add_node("record", record)
+
+    graph.add_edge(START, "prepare")
+    graph.add_edge("prepare", "agent")
+    graph.add_conditional_edges("agent", after_agent)
+    graph.add_edge("nudge", "agent")
+    graph.add_conditional_edges("tools", after_tools)
+    graph.add_edge("fallback", "guardrails")
+    graph.add_edge("guardrails", "human_review")
+    graph.add_edge("human_review", "record")
+    graph.add_edge("record", END)
+    return graph.compile(checkpointer=checkpointer)

@@ -7,7 +7,7 @@ An AI agent that investigates card transactions flagged by [riskshield-ml](https
 ## Roadmap
 
 - [x] Investigation tools as an MCP server, with tests and CI
-- [ ] LangGraph agent with human approval, served by FastAPI
+- [x] LangGraph agent with guardrails and human approval, served by FastAPI
 - [ ] Eval suite as a CI gate, with LangSmith tracing and cost per case
 - [ ] Prompt-injection defense with tests
 - [ ] Fine-tuned small model with routing, compared with a large model on accuracy, cost and latency
@@ -26,6 +26,52 @@ Two rules apply to every tool:
 
 1. **No future data.** Only transactions strictly before the investigated one are used.
 2. **Labels arrive late.** A past transaction's fraud outcome counts as known only if it is at least 7 days old, as with real chargebacks.
+
+## The agent
+
+```
+prepare -> agent <-> tools -> guardrails -> human_review (pauses) -> record
+             |                    ^
+             +-> nudge / fallback +
+```
+
+1. **agent / tools loop.** Gemini decides which evidence tools to call. The tools run through the MCP server, the same way any MCP client would call them. When the model has read the results, it calls `submit_case_file` with a structured case file: summary, evidence items (each tied to the tool it came from), BLOCK / ALLOW / ESCALATE, confidence and rationale.
+2. **Case files are checked before they are accepted.** A submission is sent back to the model if it comes before all four tools were tried, in the same turn as tool calls it has not read yet, or if it breaks the schema (for example confidence above 1 or fewer than 3 evidence items).
+3. **Failure handling.** A failed tool call is reported to the model, which can retry it. If the model does not produce a valid case file within 8 steps, the case is escalated to a human instead of looping.
+4. **Guardrails** are plain rules that can only make the outcome more cautious. They turn the recommendation into ESCALATE when:
+   - a tool failed and was not retried successfully,
+   - confidence is below 0.6,
+   - the agent says ALLOW on a transaction riskshield-ml scored at or above its decline threshold (0.633),
+   - an evidence item cites a tool that returned no data.
+5. **Human in the loop.** The graph pauses (a LangGraph interrupt) and saves its state to SQLite. An analyst approves the recommendation or overrides it with a reason. Nothing is blocked or allowed without that step.
+6. **Decision log.** Every closed case is written to `runtime/decisions.sqlite`: the agent's recommendation, the final decision, whether it was overridden and why, the tools called and the tokens used. Overrides are the raw material for the eval set.
+
+Token usage is tracked per case. Set `INVESTIGATOR_INPUT_PRICE_PER_M` and `INVESTIGATOR_OUTPUT_PRICE_PER_M` (USD per million tokens, from the provider's pricing page) to get cost per case as well.
+
+### API
+
+| Endpoint | What it does |
+|---|---|
+| `POST /investigations` | `{"transaction_id": "..."}`: runs the investigation and returns the case file, status `awaiting_review` |
+| `GET /investigations/{id}` | Current state: case file, guardrail notes, tools called, review, token use and cost |
+| `POST /investigations/{id}/review` | `{"analyst": "...", "action": "approve"}`, or `"override"` with `final_decision` and a `note`. Closes the case |
+| `GET /health` | Liveness and model name |
+
+If `INVESTIGATOR_API_KEY` is set, every call except `/health` needs it in the `X-API-Key` header.
+
+### Run it
+
+Get a Gemini API key from Google AI Studio, then:
+
+```powershell
+$env:GOOGLE_API_KEY = "your-key"
+investigate TXN-0029993         # one case in the terminal, you act as the analyst
+uvicorn investigator.api:app    # or the API, docs at http://127.0.0.1:8000/docs
+```
+
+To use Vertex AI instead, set `GOOGLE_GENAI_USE_VERTEXAI=true`, `GOOGLE_CLOUD_PROJECT` and `GOOGLE_CLOUD_LOCATION`, and sign in with `gcloud auth application-default login`. The model defaults to `gemini-flash-latest`; change it with `INVESTIGATOR_MODEL`.
+
+The tests do not call any model: they drive the graph with a scripted stand-in, so they run offline and give the same result every time.
 
 ## Quick start
 
