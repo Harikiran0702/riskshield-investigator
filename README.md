@@ -8,7 +8,7 @@ An AI agent that investigates card transactions flagged by [riskshield-ml](https
 
 - [x] Investigation tools as an MCP server, with tests and CI
 - [x] LangGraph agent with guardrails and human approval, served by FastAPI
-- [ ] Eval suite as a CI gate, with LangSmith tracing and cost per case
+- [x] Eval suite as a CI gate, with LangSmith tracing and cost per case
 - [ ] Prompt-injection defense with tests
 - [ ] Fine-tuned small model with routing, compared with a large model on accuracy, cost and latency
 - [ ] Deployment on Google Cloud Run with Gemini on Vertex AI
@@ -78,6 +78,38 @@ uvicorn investigator.api:app    # or the API, docs at http://127.0.0.1:8000/docs
 To use Vertex AI instead, set `GOOGLE_GENAI_USE_VERTEXAI=true`, `GOOGLE_CLOUD_PROJECT` and `GOOGLE_CLOUD_LOCATION`, and sign in with `gcloud auth application-default login`. The model defaults to `gemini-3.5-flash`; change it with `GEMINI_MODEL`. Thinking is set to `low` by default to keep cost and latency down; change it with `INVESTIGATOR_THINKING_LEVEL`.
 
 The tests do not call any model: they drive the graph with a scripted stand-in, so they run offline and give the same result every time.
+
+## Evals
+
+`evals/dataset.jsonl` holds 100 flagged transactions from day 8 on (so similar past cases have known outcomes): 50 confirmed fraud and 50 legitimate. For each case it also lists the key fraud signals the tool evidence shows, such as a new device, an IP country mismatch or a burst of transactions. Rebuild it with `investigator-eval build-dataset`; a test checks the committed file matches.
+
+```powershell
+investigator-eval run --name baseline     # runs the agent on every case (live model)
+investigator-eval judge --name baseline   # LLM judge rates every claim (live model)
+investigator-eval score --name baseline --gate
+```
+
+`run` and `judge` save one line per case as they go, so a run that stops (for example on a free-tier daily quota) picks up where it left off. `score` is offline and deterministic.
+
+What is scored:
+
+| Metric | How |
+|---|---|
+| Decision outcome | BLOCK on fraud and ALLOW on legitimate are correct; ALLOW on fraud and BLOCK on legitimate are harmful; ESCALATE goes to an analyst. Reported before and after guardrails |
+| Expected cost per case | Same costs as riskshield-ml: missed fraud $500, false block $100, analyst review $5 with a 10% miss rate. Compared with sending every flagged case to an analyst |
+| Tool use | All four tools called with no tool errors; steps per case |
+| Number grounding | Every number and time in a claim must appear in the result of the tool it cites. Free and deterministic, but it cannot see a real number used in the wrong scope |
+| Claim truth (LLM judge) | Each claim rated supported, overstated or unsupported against its cited tool result. Catches scope errors such as "no fraud across 57 transactions" when outcomes are known for 5 |
+| Key-signal coverage | Share of the case's key fraud signals that at least one risk evidence item talks about |
+| Tokens and latency | Average tokens, p50 and p95 latency per case |
+
+`score --gate` exits with an error when a metric misses `evals/thresholds.toml`, or was not measured. CI runs the tests and gates the committed baseline on every push. A live eval on the first N cases can be started by hand from the Actions tab; it needs a `GEMINI_API_KEY` repository secret.
+
+The judge uses the same model as the agent by default (set `INVESTIGATOR_JUDGE_MODEL` to change it). A model grading its own family's output can be lenient, so treat the judge score as a regression signal rather than ground truth.
+
+### Tracing
+
+Set `LANGSMITH_TRACING=true` and `LANGSMITH_API_KEY` in `.env` to send every graph step, model call and tool call to LangSmith. Eval runs are tagged with the run name and each trace carries the transaction ID.
 
 ## Quick start
 

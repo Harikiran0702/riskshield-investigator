@@ -37,6 +37,7 @@ class Settings:
     llm_output_price_per_m: float = 0.0
     # Gemini thinking level: minimal, low, medium or high. Empty = the model's default.
     llm_thinking_level: str | None = "low"
+    llm_max_retries: int = 2
     max_agent_steps: int = 8
     # Below this confidence the agent may only ESCALATE.
     min_confidence: float = 0.6

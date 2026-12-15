@@ -40,7 +40,11 @@ async def run(transaction_id: str) -> None:
         model = bind_model(build_chat_model(settings), gateway)
         log = DecisionLog(settings.runtime_dir / "decisions.sqlite")
         graph = build_graph(model, gateway, settings, log, InMemorySaver())
-        config = {"configurable": {"thread_id": str(uuid.uuid4())}}
+        config = {
+            "configurable": {"thread_id": str(uuid.uuid4())},
+            "run_name": "investigation",
+            "metadata": {"transaction_id": transaction_id},
+        }
 
         await graph.ainvoke({"transaction_id": transaction_id}, config)
         state = (await graph.aget_state(config)).values

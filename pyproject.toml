@@ -30,6 +30,7 @@ dev = ["pytest>=8.4,<9", "ruff>=0.12,<1"]
 [project.scripts]
 investigator-mcp = "investigator.mcp_server:main"
 investigate = "investigator.cli:main"
+investigator-eval = "investigator.evals.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

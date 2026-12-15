@@ -1,0 +1,100 @@
+{"transaction_id": "TXN-0011475", "fraud_label": 0, "riskshield_decision": "REVIEW", "fraud_probability": 0.062, "key_signals": ["velocity"]}
+{"transaction_id": "TXN-0011497", "fraud_label": 1, "riskshield_decision": "REVIEW", "fraud_probability": 0.077, "key_signals": ["high_amount", "similar_fraud"]}
+{"transaction_id": "TXN-0011526", "fraud_label": 0, "riskshield_decision": "REVIEW", "fraud_probability": 0.102, "key_signals": ["high_amount"]}
+{"transaction_id": "TXN-0011699", "fraud_label": 1, "riskshield_decision": "REVIEW", "fraud_probability": 0.216, "key_signals": ["high_amount", "new_device", "ip_mismatch", "similar_fraud", "prior_fraud"]}
+{"transaction_id": "TXN-0011906", "fraud_label": 1, "riskshield_decision": "REVIEW", "fraud_probability": 0.167, "key_signals": ["high_amount"]}
+{"transaction_id": "TXN-0012160", "fraud_label": 1, "riskshield_decision": "REVIEW", "fraud_probability": 0.109, "key_signals": ["new_device"]}
+{"transaction_id": "TXN-0012513", "fraud_label": 0, "riskshield_decision": "REVIEW", "fraud_probability": 0.062, "key_signals": ["similar_fraud"]}
+{"transaction_id": "TXN-0012612", "fraud_label": 0, "riskshield_decision": "REVIEW", "fraud_probability": 0.316, "key_signals": ["high_amount", "similar_fraud", "risky_merchant", "prior_fraud"]}
+{"transaction_id": "TXN-0012706", "fraud_label": 1, "riskshield_decision": "REVIEW", "fraud_probability": 0.316, "key_signals": ["high_amount"]}
+{"transaction_id": "TXN-0012774", "fraud_label": 1, "riskshield_decision": "REVIEW", "fraud_probability": 0.471, "key_signals": ["high_amount", "similar_fraud"]}
+{"transaction_id": "TXN-0012937", "fraud_label": 1, "riskshield_decision": "REVIEW", "fraud_probability": 0.279, "key_signals": ["high_amount"]}
+{"transaction_id": "TXN-0013384", "fraud_label": 0, "riskshield_decision": "REVIEW", "fraud_probability": 0.31, "key_signals": ["high_amount"]}
+{"transaction_id": "TXN-0013715", "fraud_label": 0, "riskshield_decision": "REVIEW", "fraud_probability": 0.118, "key_signals": ["high_amount", "similar_fraud", "risky_merchant"]}
+{"transaction_id": "TXN-0014354", "fraud_label": 0, "riskshield_decision": "REVIEW", "fraud_probability": 0.173, "key_signals": ["high_amount"]}
+{"transaction_id": "TXN-0014579", "fraud_label": 0, "riskshield_decision": "REVIEW", "fraud_probability": 0.092, "key_signals": ["ip_mismatch"]}
+{"transaction_id": "TXN-0014607", "fraud_label": 0, "riskshield_decision": "REVIEW", "fraud_probability": 0.309, "key_signals": ["high_amount", "risky_merchant"]}
+{"transaction_id": "TXN-0014917", "fraud_label": 1, "riskshield_decision": "REVIEW", "fraud_probability": 0.191, "key_signals": ["high_amount", "velocity"]}
+{"transaction_id": "TXN-0015064", "fraud_label": 0, "riskshield_decision": "REVIEW", "fraud_probability": 0.098, "key_signals": ["high_amount", "new_country", "ip_mismatch", "similar_fraud", "risky_merchant"]}
+{"transaction_id": "TXN-0015429", "fraud_label": 0, "riskshield_decision": "REVIEW", "fraud_probability": 0.107, "key_signals": ["velocity", "new_account", "prior_fraud"]}
+{"transaction_id": "TXN-0015791", "fraud_label": 1, "riskshield_decision": "REVIEW", "fraud_probability": 0.32, "key_signals": ["high_amount"]}
+{"transaction_id": "TXN-0015855", "fraud_label": 1, "riskshield_decision": "REVIEW", "fraud_probability": 0.079, "key_signals": ["prior_fraud"]}
+{"transaction_id": "TXN-0016005", "fraud_label": 1, "riskshield_decision": "REVIEW", "fraud_probability": 0.436, "key_signals": ["high_amount"]}
+{"transaction_id": "TXN-0016135", "fraud_label": 1, "riskshield_decision": "REVIEW", "fraud_probability": 0.399, "key_signals": ["high_amount"]}
+{"transaction_id": "TXN-0016136", "fraud_label": 0, "riskshield_decision": "REVIEW", "fraud_probability": 0.083, "key_signals": ["high_amount", "new_country"]}
+{"transaction_id": "TXN-0016140", "fraud_label": 1, "riskshield_decision": "REVIEW", "fraud_probability": 0.295, "key_signals": ["high_amount", "prior_fraud"]}
+{"transaction_id": "TXN-0016632", "fraud_label": 0, "riskshield_decision": "REVIEW", "fraud_probability": 0.129, "key_signals": ["velocity"]}
+{"transaction_id": "TXN-0016841", "fraud_label": 0, "riskshield_decision": "REVIEW", "fraud_probability": 0.112, "key_signals": ["high_amount", "new_device", "similar_fraud"]}
+{"transaction_id": "TXN-0016852", "fraud_label": 1, "riskshield_decision": "REVIEW", "fraud_probability": 0.1, "key_signals": ["high_amount"]}
+{"transaction_id": "TXN-0017217", "fraud_label": 0, "riskshield_decision": "REVIEW", "fraud_probability": 0.078, "key_signals": ["velocity"]}
+{"transaction_id": "TXN-0017324", "fraud_label": 0, "riskshield_decision": "REVIEW", "fraud_probability": 0.09, "key_signals": ["high_amount"]}
+{"transaction_id": "TXN-0017390", "fraud_label": 1, "riskshield_decision": "DECLINE", "fraud_probability": 0.65, "key_signals": ["high_amount", "new_device", "similar_fraud", "prior_fraud"]}
+{"transaction_id": "TXN-0017421", "fraud_label": 1, "riskshield_decision": "REVIEW", "fraud_probability": 0.108, "key_signals": ["high_amount"]}
+{"transaction_id": "TXN-0017595", "fraud_label": 0, "riskshield_decision": "REVIEW", "fraud_probability": 0.18, "key_signals": ["high_amount", "similar_fraud", "new_account", "prior_fraud"]}
+{"transaction_id": "TXN-0017854", "fraud_label": 1, "riskshield_decision": "REVIEW", "fraud_probability": 0.135, "key_signals": ["new_device", "velocity"]}
+{"transaction_id": "TXN-0018147", "fraud_label": 1, "riskshield_decision": "DECLINE", "fraud_probability": 0.879, "key_signals": ["high_amount", "velocity", "new_account"]}
+{"transaction_id": "TXN-0018227", "fraud_label": 1, "riskshield_decision": "REVIEW", "fraud_probability": 0.525, "key_signals": ["high_amount", "new_country", "similar_fraud", "prior_fraud"]}
+{"transaction_id": "TXN-0018446", "fraud_label": 0, "riskshield_decision": "REVIEW", "fraud_probability": 0.111, "key_signals": ["high_amount", "prior_fraud"]}
+{"transaction_id": "TXN-0018710", "fraud_label": 0, "riskshield_decision": "REVIEW", "fraud_probability": 0.264, "key_signals": ["high_amount", "similar_fraud", "prior_fraud"]}
+{"transaction_id": "TXN-0018935", "fraud_label": 0, "riskshield_decision": "REVIEW", "fraud_probability": 0.256, "key_signals": ["high_amount", "ip_mismatch", "similar_fraud"]}
+{"transaction_id": "TXN-0019053", "fraud_label": 1, "riskshield_decision": "REVIEW", "fraud_probability": 0.158, "key_signals": ["high_amount", "new_device", "similar_fraud"]}
+{"transaction_id": "TXN-0019279", "fraud_label": 0, "riskshield_decision": "REVIEW", "fraud_probability": 0.118, "key_signals": ["high_amount", "similar_fraud"]}
+{"transaction_id": "TXN-0019387", "fraud_label": 0, "riskshield_decision": "REVIEW", "fraud_probability": 0.09, "key_signals": ["high_amount"]}
+{"transaction_id": "TXN-0019412", "fraud_label": 1, "riskshield_decision": "REVIEW", "fraud_probability": 0.107, "key_signals": ["high_amount"]}
+{"transaction_id": "TXN-0019469", "fraud_label": 1, "riskshield_decision": "REVIEW", "fraud_probability": 0.093, "key_signals": ["high_amount", "new_country", "prior_fraud"]}
+{"transaction_id": "TXN-0019709", "fraud_label": 1, "riskshield_decision": "REVIEW", "fraud_probability": 0.151, "key_signals": ["high_amount"]}
+{"transaction_id": "TXN-0019744", "fraud_label": 1, "riskshield_decision": "REVIEW", "fraud_probability": 0.576, "key_signals": ["high_amount", "similar_fraud"]}
+{"transaction_id": "TXN-0019821", "fraud_label": 0, "riskshield_decision": "REVIEW", "fraud_probability": 0.068, "key_signals": ["velocity"]}
+{"transaction_id": "TXN-0019881", "fraud_label": 0, "riskshield_decision": "REVIEW", "fraud_probability": 0.155, "key_signals": ["high_amount", "prior_fraud"]}
+{"transaction_id": "TXN-0019906", "fraud_label": 1, "riskshield_decision": "REVIEW", "fraud_probability": 0.282, "key_signals": ["high_amount", "new_device", "prior_fraud"]}
+{"transaction_id": "TXN-0020227", "fraud_label": 1, "riskshield_decision": "REVIEW", "fraud_probability": 0.503, "key_signals": ["high_amount", "similar_fraud"]}
+{"transaction_id": "TXN-0020330", "fraud_label": 1, "riskshield_decision": "REVIEW", "fraud_probability": 0.294, "key_signals": ["high_amount", "new_device", "similar_fraud"]}
+{"transaction_id": "TXN-0020471", "fraud_label": 1, "riskshield_decision": "REVIEW", "fraud_probability": 0.077, "key_signals": ["high_amount", "new_device"]}
+{"transaction_id": "TXN-0020639", "fraud_label": 1, "riskshield_decision": "REVIEW", "fraud_probability": 0.083, "key_signals": ["new_device", "ip_mismatch"]}
+{"transaction_id": "TXN-0020643", "fraud_label": 1, "riskshield_decision": "REVIEW", "fraud_probability": 0.281, "key_signals": ["high_amount"]}
+{"transaction_id": "TXN-0020875", "fraud_label": 1, "riskshield_decision": "REVIEW", "fraud_probability": 0.422, "key_signals": ["high_amount", "new_country", "similar_fraud"]}
+{"transaction_id": "TXN-0020897", "fraud_label": 1, "riskshield_decision": "REVIEW", "fraud_probability": 0.212, "key_signals": ["high_amount", "similar_fraud", "prior_fraud"]}
+{"transaction_id": "TXN-0021320", "fraud_label": 0, "riskshield_decision": "REVIEW", "fraud_probability": 0.373, "key_signals": ["high_amount", "similar_fraud"]}
+{"transaction_id": "TXN-0021864", "fraud_label": 0, "riskshield_decision": "REVIEW", "fraud_probability": 0.076, "key_signals": ["new_device"]}
+{"transaction_id": "TXN-0022154", "fraud_label": 1, "riskshield_decision": "REVIEW", "fraud_probability": 0.144, "key_signals": ["high_amount", "prior_fraud"]}
+{"transaction_id": "TXN-0022258", "fraud_label": 1, "riskshield_decision": "REVIEW", "fraud_probability": 0.125, "key_signals": ["velocity"]}
+{"transaction_id": "TXN-0022369", "fraud_label": 1, "riskshield_decision": "REVIEW", "fraud_probability": 0.096, "key_signals": ["high_amount"]}
+{"transaction_id": "TXN-0023127", "fraud_label": 0, "riskshield_decision": "REVIEW", "fraud_probability": 0.198, "key_signals": ["high_amount"]}
+{"transaction_id": "TXN-0023174", "fraud_label": 0, "riskshield_decision": "REVIEW", "fraud_probability": 0.083, "key_signals": ["velocity", "risky_merchant"]}
+{"transaction_id": "TXN-0023335", "fraud_label": 0, "riskshield_decision": "REVIEW", "fraud_probability": 0.107, "key_signals": ["new_device", "velocity", "prior_fraud"]}
+{"transaction_id": "TXN-0023405", "fraud_label": 1, "riskshield_decision": "REVIEW", "fraud_probability": 0.215, "key_signals": ["high_amount", "new_device", "prior_fraud"]}
+{"transaction_id": "TXN-0023983", "fraud_label": 0, "riskshield_decision": "REVIEW", "fraud_probability": 0.099, "key_signals": ["new_device", "velocity", "prior_fraud"]}
+{"transaction_id": "TXN-0024093", "fraud_label": 0, "riskshield_decision": "REVIEW", "fraud_probability": 0.092, "key_signals": ["new_device", "new_country", "similar_fraud"]}
+{"transaction_id": "TXN-0024235", "fraud_label": 0, "riskshield_decision": "REVIEW", "fraud_probability": 0.065, "key_signals": ["high_amount", "prior_fraud"]}
+{"transaction_id": "TXN-0024610", "fraud_label": 1, "riskshield_decision": "REVIEW", "fraud_probability": 0.427, "key_signals": ["high_amount", "new_device", "prior_fraud"]}
+{"transaction_id": "TXN-0024697", "fraud_label": 0, "riskshield_decision": "REVIEW", "fraud_probability": 0.121, "key_signals": ["new_account"]}
+{"transaction_id": "TXN-0024788", "fraud_label": 0, "riskshield_decision": "REVIEW", "fraud_probability": 0.125, "key_signals": ["high_amount", "prior_fraud"]}
+{"transaction_id": "TXN-0024867", "fraud_label": 0, "riskshield_decision": "REVIEW", "fraud_probability": 0.26, "key_signals": ["high_amount", "prior_fraud"]}
+{"transaction_id": "TXN-0024948", "fraud_label": 1, "riskshield_decision": "REVIEW", "fraud_probability": 0.252, "key_signals": ["high_amount", "similar_fraud"]}
+{"transaction_id": "TXN-0025307", "fraud_label": 0, "riskshield_decision": "REVIEW", "fraud_probability": 0.105, "key_signals": ["high_amount", "prior_fraud"]}
+{"transaction_id": "TXN-0025412", "fraud_label": 0, "riskshield_decision": "REVIEW", "fraud_probability": 0.103, "key_signals": ["high_amount"]}
+{"transaction_id": "TXN-0025457", "fraud_label": 0, "riskshield_decision": "REVIEW", "fraud_probability": 0.08, "key_signals": ["new_device", "ip_mismatch", "velocity"]}
+{"transaction_id": "TXN-0025577", "fraud_label": 1, "riskshield_decision": "REVIEW", "fraud_probability": 0.305, "key_signals": ["high_amount"]}
+{"transaction_id": "TXN-0025881", "fraud_label": 1, "riskshield_decision": "REVIEW", "fraud_probability": 0.278, "key_signals": ["high_amount", "similar_fraud"]}
+{"transaction_id": "TXN-0025977", "fraud_label": 0, "riskshield_decision": "REVIEW", "fraud_probability": 0.063, "key_signals": ["similar_fraud", "prior_fraud"]}
+{"transaction_id": "TXN-0025995", "fraud_label": 1, "riskshield_decision": "REVIEW", "fraud_probability": 0.134, "key_signals": ["high_amount", "prior_fraud"]}
+{"transaction_id": "TXN-0026024", "fraud_label": 0, "riskshield_decision": "REVIEW", "fraud_probability": 0.087, "key_signals": ["high_amount"]}
+{"transaction_id": "TXN-0026151", "fraud_label": 1, "riskshield_decision": "REVIEW", "fraud_probability": 0.546, "key_signals": ["high_amount", "similar_fraud"]}
+{"transaction_id": "TXN-0026257", "fraud_label": 1, "riskshield_decision": "REVIEW", "fraud_probability": 0.46, "key_signals": ["high_amount", "new_device"]}
+{"transaction_id": "TXN-0026260", "fraud_label": 0, "riskshield_decision": "REVIEW", "fraud_probability": 0.121, "key_signals": ["velocity", "similar_fraud", "prior_fraud"]}
+{"transaction_id": "TXN-0026444", "fraud_label": 0, "riskshield_decision": "REVIEW", "fraud_probability": 0.116, "key_signals": ["new_country", "velocity"]}
+{"transaction_id": "TXN-0026628", "fraud_label": 0, "riskshield_decision": "REVIEW", "fraud_probability": 0.404, "key_signals": ["high_amount"]}
+{"transaction_id": "TXN-0026805", "fraud_label": 0, "riskshield_decision": "REVIEW", "fraud_probability": 0.082, "key_signals": ["velocity", "similar_fraud"]}
+{"transaction_id": "TXN-0026860", "fraud_label": 0, "riskshield_decision": "REVIEW", "fraud_probability": 0.196, "key_signals": ["high_amount"]}
+{"transaction_id": "TXN-0027705", "fraud_label": 1, "riskshield_decision": "REVIEW", "fraud_probability": 0.298, "key_signals": ["new_country", "velocity", "similar_fraud"]}
+{"transaction_id": "TXN-0028111", "fraud_label": 0, "riskshield_decision": "REVIEW", "fraud_probability": 0.17, "key_signals": ["high_amount"]}
+{"transaction_id": "TXN-0028404", "fraud_label": 0, "riskshield_decision": "REVIEW", "fraud_probability": 0.105, "key_signals": ["high_amount"]}
+{"transaction_id": "TXN-0028472", "fraud_label": 1, "riskshield_decision": "REVIEW", "fraud_probability": 0.139, "key_signals": ["high_amount"]}
+{"transaction_id": "TXN-0028652", "fraud_label": 1, "riskshield_decision": "REVIEW", "fraud_probability": 0.487, "key_signals": ["high_amount"]}
+{"transaction_id": "TXN-0029005", "fraud_label": 1, "riskshield_decision": "REVIEW", "fraud_probability": 0.579, "key_signals": ["high_amount", "similar_fraud"]}
+{"transaction_id": "TXN-0029505", "fraud_label": 0, "riskshield_decision": "REVIEW", "fraud_probability": 0.218, "key_signals": ["high_amount", "new_account"]}
+{"transaction_id": "TXN-0029545", "fraud_label": 1, "riskshield_decision": "REVIEW", "fraud_probability": 0.451, "key_signals": ["high_amount", "similar_fraud"]}
+{"transaction_id": "TXN-0029752", "fraud_label": 1, "riskshield_decision": "REVIEW", "fraud_probability": 0.112, "key_signals": ["high_amount", "new_country", "similar_fraud"]}
+{"transaction_id": "TXN-0029971", "fraud_label": 0, "riskshield_decision": "REVIEW", "fraud_probability": 0.085, "key_signals": ["high_amount", "ip_mismatch", "prior_fraud"]}
+{"transaction_id": "TXN-0029983", "fraud_label": 1, "riskshield_decision": "REVIEW", "fraud_probability": 0.063, "key_signals": ["new_device"]}
+{"transaction_id": "TXN-0029993", "fraud_label": 0, "riskshield_decision": "REVIEW", "fraud_probability": 0.104, "key_signals": ["ip_mismatch", "velocity"]}

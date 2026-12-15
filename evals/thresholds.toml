@@ -1,0 +1,14 @@
+# Gate for `investigator-eval score --gate`. A metric below a min or above a max fails the
+# gate, and so does a metric that was not measured.
+#
+# Starting values, set before the first full run. Tighten them to just under the baseline
+# once it exists, so the gate catches regressions rather than restating hopes.
+
+[min]
+tool_compliance = 0.98     # all four tools called, no tool errors
+number_grounding = 0.95    # claims whose numbers appear in the cited tool result
+judge_supported = 0.85     # claims the LLM judge rates supported
+signal_coverage = 0.70     # key fraud signals surfaced as risk evidence
+
+[max]
+harmful_error_rate = 0.05  # fraud ALLOWed or legitimate BLOCKed, per case

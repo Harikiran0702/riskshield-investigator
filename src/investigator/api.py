@@ -128,7 +128,11 @@ def create_app(
         if not probe.ok and "Unknown transaction_id" in probe.content["error"]:
             raise HTTPException(status_code=404, detail="Unknown transaction_id")
         investigation_id = str(uuid.uuid4())
-        config = {"configurable": {"thread_id": investigation_id}}
+        config = {
+            "configurable": {"thread_id": investigation_id},
+            "run_name": "investigation",
+            "metadata": {"transaction_id": body.transaction_id},
+        }
         await request.app.state.graph.ainvoke({"transaction_id": body.transaction_id}, config)
         return await view(request, investigation_id)
 

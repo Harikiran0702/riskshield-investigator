@@ -16,7 +16,7 @@ def build_chat_model(settings: Settings) -> BaseChatModel:
     return ChatGoogleGenerativeAI(
         model=settings.llm_model,
         temperature=0,
-        max_retries=2,
+        max_retries=settings.llm_max_retries,
         thinking_level=settings.llm_thinking_level,
     )
 
