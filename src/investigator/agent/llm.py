@@ -13,7 +13,12 @@ def build_chat_model(settings: Settings) -> BaseChatModel:
     """
     from langchain_google_genai import ChatGoogleGenerativeAI
 
-    return ChatGoogleGenerativeAI(model=settings.llm_model, temperature=0, max_retries=2)
+    return ChatGoogleGenerativeAI(
+        model=settings.llm_model,
+        temperature=0,
+        max_retries=2,
+        thinking_level=settings.llm_thinking_level,
+    )
 
 
 def cost_usd(settings: Settings, input_tokens: int, output_tokens: int) -> float | None:

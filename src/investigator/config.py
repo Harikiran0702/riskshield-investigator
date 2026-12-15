@@ -35,6 +35,8 @@ class Settings:
     # pricing page for the model in use; 0 means cost is not reported.
     llm_input_price_per_m: float = 0.0
     llm_output_price_per_m: float = 0.0
+    # Gemini thinking level: minimal, low, medium or high. Empty = the model's default.
+    llm_thinking_level: str | None = "low"
     max_agent_steps: int = 8
     # Below this confidence the agent may only ESCALATE.
     min_confidence: float = 0.6
@@ -60,6 +62,7 @@ class Settings:
                 or os.environ.get("GEMINI_MODEL")
                 or cls.llm_model
             ),
+            llm_thinking_level=os.environ.get("INVESTIGATOR_THINKING_LEVEL", "low") or None,
             llm_input_price_per_m=_float_env("INVESTIGATOR_INPUT_PRICE_PER_M", 0.0),
             llm_output_price_per_m=_float_env("INVESTIGATOR_OUTPUT_PRICE_PER_M", 0.0),
             runtime_dir=Path(os.environ.get("INVESTIGATOR_RUNTIME_DIR", DEFAULT_RUNTIME_DIR)),

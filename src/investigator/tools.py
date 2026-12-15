@@ -139,6 +139,13 @@ def customer_history(
         },
         outcomes_known_for=len(known),
         confirmed_fraud_in_history=int(known["fraud_label"].sum()),
+        notes=[
+            f"Countries, devices and amounts cover the last {len(history)} transactions "
+            f"before this one, out of {result['prior_transactions_total']} in total.",
+            f"Fraud outcomes are known for {len(known)} of those {len(history)}. The rest are "
+            f"under {settings.label_delay_days:g} days old, so whether they were fraud is "
+            "still unknown.",
+        ],
         recent_transactions=[_summary(r) for _, r in history.head(5).iterrows()],
     )
     return result

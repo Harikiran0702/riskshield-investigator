@@ -115,3 +115,11 @@ def test_merchant_profile_uses_known_outcomes_only(store, settings, late_review_
     assert result["outcomes_known_for"] == len(known)
     assert result["merchant_fraud_rate"] == round(known["fraud_label"].mean(), 4)
     assert 0 < result["overall_fraud_rate"] < 0.1
+
+
+def test_customer_history_states_its_window(store, settings, late_review_id):
+    result = tools.customer_history(store, late_review_id, settings)
+    window, outcomes = result["notes"]
+    assert f"last {result['transactions_considered']} transactions" in window
+    assert f"out of {result['prior_transactions_total']}" in window
+    assert f"known for {result['outcomes_known_for']} of those" in outcomes

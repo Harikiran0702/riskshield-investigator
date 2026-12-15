@@ -75,7 +75,7 @@ investigate TXN-0029993         # one case in the terminal, you act as the analy
 uvicorn investigator.api:app    # or the API, docs at http://127.0.0.1:8000/docs
 ```
 
-To use Vertex AI instead, set `GOOGLE_GENAI_USE_VERTEXAI=true`, `GOOGLE_CLOUD_PROJECT` and `GOOGLE_CLOUD_LOCATION`, and sign in with `gcloud auth application-default login`. The model defaults to `gemini-3.5-flash`; change it with `GEMINI_MODEL`.
+To use Vertex AI instead, set `GOOGLE_GENAI_USE_VERTEXAI=true`, `GOOGLE_CLOUD_PROJECT` and `GOOGLE_CLOUD_LOCATION`, and sign in with `gcloud auth application-default login`. The model defaults to `gemini-3.5-flash`; change it with `GEMINI_MODEL`. Thinking is set to `low` by default to keep cost and latency down; change it with `INVESTIGATOR_THINKING_LEVEL`.
 
 The tests do not call any model: they drive the graph with a scripted stand-in, so they run offline and give the same result every time.
 
