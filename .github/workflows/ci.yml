@@ -1,0 +1,57 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      live_eval_cases:
+        description: "Run the live eval on the first N cases (needs the GEMINI_API_KEY secret). 0 = skip."
+        default: "0"
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -e ".[dev]"
+      - run: ruff check .
+      - run: ruff format --check .
+      - run: pytest -q
+      - name: Eval gate on the committed baseline
+        run: |
+          if [ -f evals/results/baseline.jsonl ]; then
+            investigator-eval score --name baseline --gate
+          else
+            echo "No committed baseline yet; skipping the eval gate."
+          fi
+
+  live-eval:
+    if: github.event_name == 'workflow_dispatch' && github.event.inputs.live_eval_cases != '0'
+    needs: test
+    runs-on: ubuntu-latest
+    env:
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      LANGSMITH_API_KEY: ${{ secrets.LANGSMITH_API_KEY }}
+      LANGSMITH_TRACING: ${{ secrets.LANGSMITH_API_KEY != '' }}
+      LANGSMITH_PROJECT: riskshield-investigator-ci
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -e ".[dev]"
+      - run: investigator-eval run --name ci --limit ${{ github.event.inputs.live_eval_cases }}
+      - run: investigator-eval judge --name ci
+      - run: investigator-eval score --name ci --gate
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: eval-results
+          path: evals/results/ci*
