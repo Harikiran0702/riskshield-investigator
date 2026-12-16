@@ -223,6 +223,18 @@ def build_graph(
                 f"ALLOW would overturn a riskshield-ml score of {score:.3f}, at or above the "
                 f"decline threshold {settings.decline_threshold:.3f}."
             )
+        comparison = state["evidence"].get("get_customer_history", {}).get("comparison", {})
+        ratio = comparison.get("amount_vs_mean")
+        if (
+            recommendation == "ALLOW"
+            and ratio is not None
+            and ratio >= settings.allow_max_amount_ratio
+        ):
+            escalate(
+                f"ALLOW on an amount {ratio:.1f} times the customer's average spend "
+                f"(limit {settings.allow_max_amount_ratio:.1f}); a known device and country "
+                "do not rule out account takeover."
+            )
         injected = suspected_injections(state["evidence"])
         if injected:
             where = ", ".join(injected[:3])

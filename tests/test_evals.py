@@ -9,7 +9,7 @@ from mcp import Client
 from investigator import tools
 from investigator.agent.evidence import EvidenceGateway
 from investigator.agent.graph import bind_model
-from investigator.evals import DATASET_PATH, THRESHOLDS_PATH, dataset
+from investigator.evals import DATASET_PATH, HOLDOUT_PATH, THRESHOLDS_PATH, dataset
 from investigator.evals.grounding import check_case, check_claim
 from investigator.evals.judge import JudgeReport, judge_case
 from investigator.evals.runner import load_results, run
@@ -178,3 +178,14 @@ def test_runner_is_resumable_and_scores(store, settings, tmp_path):
 def test_committed_thresholds_parse():
     thresholds = load_thresholds(THRESHOLDS_PATH)
     assert thresholds["min"] and thresholds["max"]
+
+
+def test_holdout_is_balanced_disjoint_and_reproducible(settings, frame):
+    main = dataset.load(DATASET_PATH)
+    holdout = dataset.load(HOLDOUT_PATH)
+    assert len(holdout) == 100 and sum(c["fraud_label"] for c in holdout) == 50
+    assert not {c["transaction_id"] for c in main} & {c["transaction_id"] for c in holdout}
+    ids = {c["transaction_id"] for c in holdout}
+    customers = set(frame.loc[frame["transaction_id"].isin(ids), "customer_id"])
+    assert not customers & set(frame.loc[frame["memo"] != "", "customer_id"])
+    assert holdout == dataset.build_holdout(settings, main)

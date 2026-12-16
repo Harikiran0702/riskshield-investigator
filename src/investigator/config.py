@@ -47,6 +47,8 @@ class Settings:
     # riskshield-ml's cost-derived decline threshold. The agent may not ALLOW a transaction
     # scored at or above it without escalating to a senior analyst.
     decline_threshold: float = 0.633
+    # ALLOW is not accepted on an amount this many times the customer's average spend.
+    allow_max_amount_ratio: float = 4.0
 
     # Service
     runtime_dir: Path = DEFAULT_RUNTIME_DIR

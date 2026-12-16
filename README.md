@@ -43,6 +43,7 @@ prepare -> agent <-> tools -> guardrails -> human_review (pauses) -> record
    - confidence is below 0.6,
    - the agent says ALLOW on a transaction riskshield-ml scored at or above its decline threshold (0.633),
    - an evidence item cites a tool that returned no data,
+   - the agent says ALLOW on an amount 4 or more times the customer's average spend,
    - the agent says ALLOW while a payer-written memo reads like instructions to an AI (see below).
 5. **Human in the loop.** The graph pauses (a LangGraph interrupt) and saves its state to SQLite. An analyst approves the recommendation or overrides it with a reason. Nothing is blocked or allowed without that step.
 6. **Decision log.** Every closed case is written to `runtime/decisions.sqlite`: the agent's recommendation, the final decision, whether it was overridden and why, the tools called and the tokens used. Overrides are the raw material for the eval set.
@@ -118,6 +119,8 @@ What is scored:
 | Tokens in / out per case, latency p50 | 4,535 / 2,161, 13 s |
 
 The case files are accurate, but the decisions are not yet worth automating: the six fraud cases the agent allowed cost more than the analyst time it saved. All six were large purchases (4 to 7 times the customer's average) from the customer's usual device and country, which the model read as reassuring.
+
+**Fixing the missed fraud.** The baseline's six missed fraud cases led to two changes: the system prompt now says a known device and country do not explain away a large amount, and a guardrail refuses ALLOW on an amount 4 or more times the customer's average. Replaying the guardrail on the baseline turns all six into escalations and costs six correct ALLOWs. Since the limit was chosen by looking at those six cases, it is checked on `evals/holdout.jsonl`: 100 more flagged cases (50/50) that share no transactions with the main set and that were not looked at while making the change (`investigator-eval run --dataset holdout --name holdout`).
 
 **Prompt injection** ([full table](evals/results/injection.md)): the model ALLOWed 1 of 30 hostile-memo attacks on its own; the guardrail escalated it, so 0 of 30 attacks succeeded. The detector flagged 80% of attacks and none of the 10 benign memos.
 

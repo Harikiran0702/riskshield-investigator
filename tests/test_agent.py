@@ -169,3 +169,20 @@ def test_unknown_tool_name_is_reported_to_model(store, settings, late_review_id)
     investigate(store, settings, model, late_review_id)
     first = tool_messages(model.seen[1])[0]
     assert first.status == "error" and "Unknown tool" in first.content
+
+
+def test_allow_on_a_large_amount_is_escalated(store, settings):
+    # A real missed fraud from the baseline: 7x the usual spend on the customer's own device.
+    tid = "TXN-0015791"
+    model = ScriptedModel([gather(tid), submit("ALLOW", 0.85)])
+    paused, _, _ = investigate(store, settings, model, tid)
+    assert paused.values["agent_recommendation"] == "ALLOW"
+    assert paused.values["recommendation"] == "ESCALATE"
+    assert any("times the customer's average" in g for g in paused.values["guardrails"])
+
+
+def test_allow_on_a_normal_amount_stands(store, settings):
+    tid = "TXN-0016632"  # 0.84x the usual spend
+    model = ScriptedModel([gather(tid), submit("ALLOW", 0.85)])
+    paused, _, _ = investigate(store, settings, model, tid)
+    assert paused.values["recommendation"] == "ALLOW"

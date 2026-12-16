@@ -20,11 +20,26 @@ SEED = 7
 ALWAYS_INCLUDE = ["TXN-0029993"]  # the first case reviewed by hand
 
 
-def build(settings: Settings, per_class: int = 50, seed: int = SEED) -> list[dict]:
+HOLDOUT_SEED = 23
+
+
+def build(
+    settings: Settings,
+    per_class: int = 50,
+    seed: int = SEED,
+    exclude_ids: frozenset[str] = frozenset(),
+    exclude_customers: frozenset[str] = frozenset(),
+    always_include: tuple[str, ...] = tuple(ALWAYS_INCLUDE),
+) -> list[dict]:
     frame = pd.read_csv(settings.data_path)
     times = pd.to_datetime(frame["timestamp"], utc=True, format="ISO8601")
     start = times.min() + pd.to_timedelta(settings.label_delay_days + 1, unit="D")
-    flagged = frame[frame["decision"].isin(["REVIEW", "DECLINE"]) & (times >= start)]
+    flagged = frame[
+        frame["decision"].isin(["REVIEW", "DECLINE"])
+        & (times >= start)
+        & ~frame["transaction_id"].isin(exclude_ids)
+        & ~frame["customer_id"].isin(exclude_customers)
+    ]
 
     picked = []
     for label in (1, 0):
@@ -32,7 +47,7 @@ def build(settings: Settings, per_class: int = 50, seed: int = SEED) -> list[dic
         picked.append(pool.sample(n=min(per_class, len(pool)), random_state=seed))
     sample = pd.concat(picked)
     extra = flagged[
-        flagged["transaction_id"].isin(ALWAYS_INCLUDE)
+        flagged["transaction_id"].isin(always_include)
         & ~flagged["transaction_id"].isin(sample["transaction_id"])
     ]
     if not extra.empty:
@@ -59,6 +74,28 @@ def build(settings: Settings, per_class: int = 50, seed: int = SEED) -> list[dic
             }
         )
     return cases
+
+
+def build_holdout(settings: Settings, main_cases: list[dict]) -> list[dict]:
+    """A second 50/50 set for checking changes made after studying the main set's errors.
+
+    It shares no transactions with the main set and no customers with the injection set
+    (whose memos would otherwise show up in these cases' histories).
+    """
+    memos = pd.read_csv(settings.memos_path) if settings.memos_path.exists() else None
+    frame = pd.read_csv(settings.data_path, usecols=["transaction_id", "customer_id"])
+    memo_customers = (
+        frozenset(frame.loc[frame["transaction_id"].isin(memos["transaction_id"]), "customer_id"])
+        if memos is not None
+        else frozenset()
+    )
+    return build(
+        settings,
+        seed=HOLDOUT_SEED,
+        exclude_ids=frozenset(c["transaction_id"] for c in main_cases),
+        exclude_customers=memo_customers,
+        always_include=(),
+    )
 
 
 def write(cases: list[dict], path: Path) -> None:
