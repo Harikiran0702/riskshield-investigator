@@ -41,6 +41,8 @@ class Settings:
     # Gemini thinking level: minimal, low, medium or high. Empty = the model's default.
     llm_thinking_level: str | None = "low"
     llm_max_retries: int = 2
+    # Context window for local Ollama models; the default 2,048 would cut off tool results.
+    ollama_context_tokens: int = 16384
     max_agent_steps: int = 8
     # Below this confidence the agent may only ESCALATE.
     min_confidence: float = 0.6

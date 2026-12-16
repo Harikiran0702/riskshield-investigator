@@ -62,6 +62,8 @@ async def _run(args: argparse.Namespace) -> None:
     from investigator.evals.runner import run
 
     settings = _eval_settings()
+    if args.model:
+        settings = dataclasses.replace(settings, llm_model=args.model)
     cases = dataset.load(DATASETS[args.dataset][0])[: args.limit]
     async with stdio_client() as client:
         gateway = EvidenceGateway(client)
@@ -163,6 +165,11 @@ def main(argv: list[str] | None = None) -> None:
         )
         if name == "run":
             p.add_argument("--limit", type=int, default=None, help="Only the first N cases")
+            p.add_argument(
+                "--model",
+                default=None,
+                help="Override the agent model, e.g. ollama:qwen2.5:3b for a local model",
+            )
     p = sub.add_parser("score")
     p.add_argument("--name", default="baseline")
     p.add_argument("--dataset", choices=sorted(DATASETS), default="main")

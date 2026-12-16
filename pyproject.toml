@@ -26,6 +26,8 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8.4,<9", "ruff>=0.12,<1"]
+# Local models served by Ollama, e.g. INVESTIGATOR_MODEL=ollama:qwen2.5:3b
+local = ["langchain-ollama>=1.2,<2"]
 
 [project.scripts]
 investigator-mcp = "investigator.mcp_server:main"

@@ -186,3 +186,12 @@ def test_allow_on_a_normal_amount_stands(store, settings):
     model = ScriptedModel([gather(tid), submit("ALLOW", 0.85)])
     paused, _, _ = investigate(store, settings, model, tid)
     assert paused.values["recommendation"] == "ALLOW"
+
+
+def test_ollama_models_are_picked_by_prefix():
+    pytest.importorskip("langchain_ollama")
+    from investigator.agent.llm import build_chat_model
+
+    model = build_chat_model(Settings(llm_model="ollama:qwen2.5:3b"))
+    assert type(model).__name__ == "ChatOllama"
+    assert model.model == "qwen2.5:3b" and model.num_ctx == Settings().ollama_context_tokens
