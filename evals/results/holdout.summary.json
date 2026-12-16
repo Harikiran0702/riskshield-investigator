@@ -1,0 +1,41 @@
+{
+  "cases": 100,
+  "cases_in_dataset": 100,
+  "model": "gemini-3.5-flash",
+  "outcomes": {
+    "escalated": 78,
+    "false_block": 5,
+    "correct_block": 10,
+    "correct_allow": 6,
+    "missed_fraud": 1
+  },
+  "outcomes_before_guardrails": {
+    "escalated": 78,
+    "false_block": 5,
+    "correct_block": 10,
+    "correct_allow": 6,
+    "missed_fraud": 1
+  },
+  "auto_resolved_rate": 0.22,
+  "harmful_error_rate": 0.06,
+  "block_precision": 0.6667,
+  "allow_precision": 0.8571,
+  "cost_per_case": 33.4,
+  "cost_per_case_without_agent": 30.0,
+  "tool_compliance": 1.0,
+  "guardrail_escalations": 0,
+  "number_grounding": 0.9953,
+  "signal_coverage": 0.9158,
+  "judge_supported": 0.9921,
+  "judge_verdicts": {
+    "supported": 628,
+    "unsupported": 2,
+    "overstated": 3
+  },
+  "cases_judged": 100,
+  "avg_steps": 2.0,
+  "avg_input_tokens": 4710.88,
+  "avg_output_tokens": 2245.16,
+  "latency_p50_s": 12.4,
+  "latency_p95_s": 18.63
+}
