@@ -1,16 +1,15 @@
 # Gate for `investigator-eval score --gate`. A metric below a min or above a max fails the
 # gate, and so does a metric that was not measured.
 #
-# Set just under the baseline (evals/results/baseline.jsonl, gemini-3.5-flash), so the gate
-# catches regressions rather than restating hopes. The baseline so far covers 10 of the
-# 100 cases (free-tier quota), so tighten these when the full run is in.
+# Set just under the baseline (evals/results/baseline.jsonl: gemini-3.5-flash, all 100
+# cases), so the gate catches regressions rather than restating hopes.
 
 [min]
 tool_compliance = 0.98     # baseline 100%: all four tools called, no tool errors
-number_grounding = 0.85    # baseline 89%: claims whose numbers appear in the cited tool result
-signal_coverage = 0.80     # baseline 89%: key fraud signals surfaced as risk evidence
-auto_resolved_rate = 0.15  # baseline 20%: escalating everything is safe but saves no analyst time
-# judge_supported = 0.85   # enable once the LLM judge has rated the baseline
+number_grounding = 0.97    # baseline 99%: claims whose numbers appear in the cited tool result
+judge_supported = 0.95     # baseline 99%: claims the LLM judge rates supported
+signal_coverage = 0.83     # baseline 86%: key fraud signals surfaced as risk evidence
+auto_resolved_rate = 0.20  # baseline 27%: escalating everything is safe but saves no analyst time
 
 [max]
-harmful_error_rate = 0.05  # baseline 0%: fraud ALLOWed or legitimate BLOCKed, per case
+harmful_error_rate = 0.10  # baseline 9%: fraud ALLOWed or legitimate BLOCKed, per case

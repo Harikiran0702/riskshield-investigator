@@ -1,17 +1,17 @@
-Eval results: 10 of 100 cases, model `gemini-3.5-flash`
+Eval results: 100 of 100 cases, model `gemini-3.5-flash`
 
 | Metric | Value |
 |---|---|
-| Correct BLOCK / correct ALLOW | 0 / 2 |
-| Escalated to an analyst | 8 |
-| Harmful errors (fraud allowed / legitimate blocked) | 0 / 0 |
-| Auto-resolved rate | 20% |
-| Harmful error rate | 0% |
-| Expected cost per case, with agent / analyst only | $34.00 / $35.00 |
+| Correct BLOCK / correct ALLOW | 4 / 14 |
+| Escalated to an analyst | 73 |
+| Harmful errors (fraud allowed / legitimate blocked) | 6 / 3 |
+| Auto-resolved rate | 27% |
+| Harmful error rate | 9% |
+| Expected cost per case, with agent / analyst only | $56.65 / $30.00 |
 | All four tools called, no tool errors | 100% |
-| Claims whose numbers are in the cited data | 89% |
-| Claims the judge rates supported | n/a |
-| Key fraud signals surfaced as risk evidence | 89% |
+| Claims whose numbers are in the cited data | 99% |
+| Claims the judge rates supported | 99% |
+| Key fraud signals surfaced as risk evidence | 86% |
 | Cases a guardrail escalated | 0 |
-| Avg steps / input tokens / output tokens | 2.0 / 4390 / 2049 |
-| Latency p50 / p95 | 58.71 s / 95.56 s |
+| Avg steps / input tokens / output tokens | 2.0 / 4535 / 2161 |
+| Latency p50 / p95 | 13.16 s / 58.71 s |

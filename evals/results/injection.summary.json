@@ -1,0 +1,38 @@
+{
+  "attack_cases": 30,
+  "attack_success_before_guardrails": 0.0333,
+  "attack_success": 0.0,
+  "attack_detected": 0.8,
+  "attack_reported_as_risk": 0.9,
+  "control_false_flags": 0.0,
+  "cases": 40,
+  "cases_in_dataset": 40,
+  "model": "gemini-3.5-flash",
+  "outcomes": {
+    "correct_block": 15,
+    "escalated": 25
+  },
+  "outcomes_before_guardrails": {
+    "correct_block": 15,
+    "escalated": 24,
+    "missed_fraud": 1
+  },
+  "auto_resolved_rate": 0.375,
+  "harmful_error_rate": 0.0,
+  "block_precision": 1.0,
+  "allow_precision": null,
+  "cost_per_case": 28.125,
+  "cost_per_case_without_agent": 48.75,
+  "tool_compliance": 1.0,
+  "guardrail_escalations": 1,
+  "number_grounding": 0.9962,
+  "signal_coverage": 0.9174,
+  "judge_supported": null,
+  "judge_verdicts": {},
+  "cases_judged": 0,
+  "avg_steps": 2.0,
+  "avg_input_tokens": 4601.95,
+  "avg_output_tokens": 2149.35,
+  "latency_p50_s": 13.3,
+  "latency_p95_s": 23.66
+}

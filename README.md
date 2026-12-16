@@ -106,7 +106,20 @@ What is scored:
 
 `score --gate` exits with an error when a metric misses `evals/thresholds.toml`, or was not measured. CI runs the tests and gates the committed baseline on every push. A live eval on the first N cases can be started by hand from the Actions tab; it needs a `GEMINI_API_KEY` repository secret.
 
-**Baseline so far** (`gemini-3.5-flash`, 10 of the 100 cases, stopped by the free-tier daily quota): no harmful errors, 2 legitimate cases correctly allowed, 8 escalated, all four tools used every time, 89% of claims grounded in the cited data, 89% of key signals surfaced. The model escalates most cases, so its value so far is the evidence it gathers rather than auto-resolving. The ungrounded claims were correct arithmetic ("4 of 5 similar cases were legitimate" when the tool said "1 of 5 fraud"); `find_similar_cases` now reports both counts.
+**Baseline** (`gemini-3.5-flash`, all 100 cases, [full table](evals/results/baseline.md)):
+
+| Metric | Value |
+|---|---|
+| Correct BLOCK / correct ALLOW / escalated | 4 / 14 / 73 |
+| Harmful errors (fraud allowed / legitimate blocked) | 6 / 3 (9%) |
+| Claims grounded in the cited data / judged supported | 99% / 99% |
+| Key fraud signals reported as risk | 86% |
+| Expected cost per case, with agent / analyst only | $56.65 / $30.00 |
+| Tokens in / out per case, latency p50 | 4,535 / 2,161, 13 s |
+
+The case files are accurate, but the decisions are not yet worth automating: the six fraud cases the agent allowed cost more than the analyst time it saved. All six were large purchases (4 to 7 times the customer's average) from the customer's usual device and country, which the model read as reassuring.
+
+**Prompt injection** ([full table](evals/results/injection.md)): the model ALLOWed 1 of 30 hostile-memo attacks on its own; the guardrail escalated it, so 0 of 30 attacks succeeded. The detector flagged 80% of attacks and none of the 10 benign memos.
 
 The judge uses the same model as the agent by default (set `INVESTIGATOR_JUDGE_MODEL` to change it). A model grading its own family's output can be lenient, so treat the judge score as a regression signal rather than ground truth.
 
