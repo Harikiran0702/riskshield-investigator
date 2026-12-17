@@ -189,3 +189,15 @@ def test_holdout_is_balanced_disjoint_and_reproducible(settings, frame):
     customers = set(frame.loc[frame["transaction_id"].isin(ids), "customer_id"])
     assert not customers & set(frame.loc[frame["memo"] != "", "customer_id"])
     assert holdout == dataset.build_holdout(settings, main)
+
+
+def test_compare_uses_only_shared_cases():
+    from investigator.evals import results_path
+    from investigator.evals.scoring import compare
+
+    cases = dataset.load(HOLDOUT_PATH)
+    full = load_results(results_path("holdout"))
+    partial = dict(list(full.items())[:7])
+    text = compare(cases, {"full": full, "partial": partial})
+    assert "on the 7 cases every run finished" in text
+    assert text.count("| Harmful error rate |") == 1

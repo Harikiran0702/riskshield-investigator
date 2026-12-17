@@ -211,3 +211,53 @@ def report(metrics: dict[str, Any]) -> str:
         f"| Latency p50 / p95 | {metrics['latency_p50_s']} s / {metrics['latency_p95_s']} s |",
     ]
     return "\n".join(lines) + "\n" + injection_report(metrics)
+
+
+def compare(cases: list[dict], runs: dict[str, dict[str, dict]]) -> str:
+    """Side-by-side metrics for several runs, on only the cases every run finished, so a
+    partial run is compared like for like."""
+    shared = set.intersection(*(set(results) for results in runs.values()))
+    subset = [c for c in cases if c["transaction_id"] in shared]
+    scored = {
+        name: score(subset, {t: r for t, r in results.items() if t in shared}, {})
+        for name, results in runs.items()
+    }
+
+    def outcomes(m: dict) -> str:
+        o = m["outcomes"]
+        return (
+            f"{o.get('correct_block', 0)} / {o.get('correct_allow', 0)} / "
+            f"{o.get('escalated', 0)} / {o.get('missed_fraud', 0) + o.get('false_block', 0)}"
+        )
+
+    def number(value: float | None, digits: int = 0) -> str:
+        return "n/a" if value is None else f"{value:,.{digits}f}"
+
+    rows = [
+        ("Model", lambda m: f"`{m['model']}`"),
+        ("Correct BLOCK / correct ALLOW / escalated / harmful", outcomes),
+        ("Harmful error rate", lambda m: _pct(m["harmful_error_rate"])),
+        ("Expected cost per case", lambda m: f"${number(m['cost_per_case'], 2)}"),
+        ("Key fraud signals reported as risk", lambda m: _pct(m["signal_coverage"])),
+        ("Claims whose numbers are in the cited data", lambda m: _pct(m["number_grounding"])),
+        ("All four tools called, no tool errors", lambda m: _pct(m["tool_compliance"])),
+        ("Steps per case", lambda m: number(m["avg_steps"], 1)),
+        (
+            "Input / output tokens per case",
+            lambda m: f"{number(m['avg_input_tokens'])} / {number(m['avg_output_tokens'])}",
+        ),
+        (
+            "Latency p50 / p95 (s)",
+            lambda m: f"{number(m['latency_p50_s'])} / {number(m['latency_p95_s'])}",
+        ),
+    ]
+    names = list(scored)
+    lines = [
+        f"Comparison on the {len(subset)} cases every run finished\n",
+        "| Metric | " + " | ".join(names) + " |",
+        "|---" * (len(names) + 1) + "|",
+    ]
+    lines += [
+        f"| {label} | " + " | ".join(get(scored[n]) for n in names) + " |" for label, get in rows
+    ]
+    return "\n".join(lines) + "\n"

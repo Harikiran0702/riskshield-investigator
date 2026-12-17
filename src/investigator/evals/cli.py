@@ -24,7 +24,7 @@ from investigator.evals import (
 )
 from investigator.evals.pacing import DailyQuotaExhausted, PacedModel, RateLimiter
 from investigator.evals.runner import load_results
-from investigator.evals.scoring import gate, load_thresholds, report, score
+from investigator.evals.scoring import compare, gate, load_thresholds, report, score
 
 
 def load_judgements(name: str) -> dict[str, list[dict]]:
@@ -146,6 +146,15 @@ def _score(args: argparse.Namespace) -> int:
     return 0
 
 
+def _compare(args: argparse.Namespace) -> int:
+    cases = dataset.load(DATASETS[args.dataset][0])
+    text = compare(cases, {name: load_results(results_path(name)) for name in args.names})
+    print(text)
+    if args.out:
+        (RESULTS_DIR / f"{args.out}.md").write_text(text)
+    return 0
+
+
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(prog="investigator-eval", description=__doc__.split("\n")[0])
     sub = parser.add_subparsers(dest="command", required=True)
@@ -174,6 +183,10 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--name", default="baseline")
     p.add_argument("--dataset", choices=sorted(DATASETS), default="main")
     p.add_argument("--gate", action="store_true", help="Exit 1 if below evals/thresholds.toml")
+    p = sub.add_parser("compare", help="Compare runs on the cases they all finished")
+    p.add_argument("names", nargs="+", help="Results names under evals/results")
+    p.add_argument("--dataset", choices=sorted(DATASETS), default="main")
+    p.add_argument("--out", default=None, help="Also write evals/results/<out>.md")
     args = parser.parse_args(argv)
 
     if args.command == "build-dataset":
@@ -192,6 +205,8 @@ def main(argv: list[str] | None = None) -> None:
         sys.exit(_resumable(_run(args), "run", args.name))
     elif args.command == "judge":
         sys.exit(_resumable(_judge(args), "judge", args.name))
+    elif args.command == "compare":
+        sys.exit(_compare(args))
     else:
         sys.exit(_score(args))
 

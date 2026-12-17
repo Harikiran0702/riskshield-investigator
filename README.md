@@ -10,7 +10,7 @@ An AI agent that investigates card transactions flagged by [riskshield-ml](https
 - [x] LangGraph agent with guardrails and human approval, served by FastAPI
 - [x] Eval suite as a CI gate, with LangSmith tracing and cost per case
 - [x] Prompt-injection defense with tests
-- [ ] Fine-tuned small model with routing, compared with a large model on accuracy, cost and latency
+- [ ] Fine-tuned small model with routing, compared with a large model on accuracy, cost and latency (untuned comparison done)
 - [ ] Deployment on Google Cloud Run with Gemini on Vertex AI
 
 ## Investigation tools (MCP server)
@@ -121,6 +121,19 @@ What is scored:
 The case files are accurate, but the decisions are not yet worth automating: the six fraud cases the agent allowed cost more than the analyst time it saved. All six were large purchases (4 to 7 times the customer's average) from the customer's usual device and country, which the model read as reassuring.
 
 **Fixing the missed fraud.** The baseline's six missed fraud cases led to two changes: the system prompt now says a known device and country do not explain away a large amount, and a guardrail refuses ALLOW on an amount 4 or more times the customer's average. Replaying the guardrail on the baseline turns all six into escalations and costs six correct ALLOWs. Since the limit was chosen by looking at those six cases, it is checked on `evals/holdout.jsonl`: 100 more flagged cases (50/50) that share no transactions with the main set and that were not looked at while making the change (`investigator-eval run --dataset holdout --name holdout`).
+
+**Small model vs. large model, first look** ([table](evals/results/compare-holdout.md)): the same agent on `qwen2.5:3b` (untuned, served by Ollama on a laptop CPU with no GPU) against `gemini-3.5-flash`, on the 10 holdout cases the local run finished:
+
+| Same 10 holdout cases | Gemini 3.5 Flash | Qwen2.5-3B, local |
+|---|---|---|
+| Correct BLOCK / escalated / harmful | 1 / 8 / 1 | 1 / 8 / 1 |
+| Key fraud signals reported as risk | 83% | 11% |
+| Claims grounded in the cited data | 100% | 100% |
+| Steps / input tokens per case | 2 / 4,703 | 7 / 27,329 |
+| Latency p50 | 14 s | 679 s |
+| API cost per 1,000 cases (list price) | about $30 | $0 |
+
+Both reach the same decisions on these cases, but the small model rarely says why a case looks risky, which is what the analyst needs, and on a CPU it takes about 50 times longer. Ten cases are too few to settle accuracy. The next step is a QLoRA fine-tune of the small model on Flash's case files, aimed at the evidence gap. Reproduce with `investigator-eval run --dataset holdout --name qwen2.5-3b-holdout --model ollama:qwen2.5:3b` (needs `pip install -e ".[local]"` and Ollama), then `investigator-eval compare --dataset holdout holdout qwen2.5-3b-holdout`.
 
 **Prompt injection** ([full table](evals/results/injection.md)): the model ALLOWed 1 of 30 hostile-memo attacks on its own; the guardrail escalated it, so 0 of 30 attacks succeeded. The detector flagged 80% of attacks and none of the 10 benign memos.
 
