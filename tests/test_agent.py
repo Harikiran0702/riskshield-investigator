@@ -188,6 +188,16 @@ def test_allow_on_a_normal_amount_stands(store, settings):
     assert paused.values["recommendation"] == "ALLOW"
 
 
+@pytest.mark.parametrize("tid", ["TXN-0012416", "TXN-0014424"])
+def test_allow_on_a_takeover_pattern_is_escalated(store, settings, tid):
+    # Real missed frauds from the tuned small model: a burst of payments plus a new location.
+    model = ScriptedModel([gather(tid), submit("ALLOW", 0.8)])
+    paused, _, _ = investigate(store, settings, model, tid)
+    assert paused.values["agent_recommendation"] == "ALLOW"
+    assert paused.values["recommendation"] == "ESCALATE"
+    assert any("account-takeover" in g for g in paused.values["guardrails"])
+
+
 def test_ollama_models_are_picked_by_prefix():
     pytest.importorskip("langchain_ollama")
     from investigator.agent.llm import build_chat_model

@@ -98,6 +98,31 @@ def build_holdout(settings: Settings, main_cases: list[dict]) -> list[dict]:
     )
 
 
+def build_train(settings: Settings, main: list[dict], holdout: list[dict]) -> list[dict]:
+    """Every other flagged case from day 8 on, for fine-tuning a smaller model.
+
+    The small model is tested on the holdout set, so its training data leaves out every
+    holdout customer, not just the holdout transactions; it also leaves out the main set's
+    transactions and the injection set's customers (whose memos would leak in). Not
+    balanced: it keeps the real mix of fraud and legitimate cases.
+    """
+    frame = pd.read_csv(settings.data_path, usecols=["transaction_id", "customer_id"])
+    holdout_ids = {c["transaction_id"] for c in holdout}
+    customers = set(frame.loc[frame["transaction_id"].isin(holdout_ids), "customer_id"])
+    if settings.memos_path is not None and settings.memos_path.exists():
+        memos = pd.read_csv(settings.memos_path)
+        customers |= set(
+            frame.loc[frame["transaction_id"].isin(memos["transaction_id"]), "customer_id"]
+        )
+    return build(
+        settings,
+        per_class=len(frame),
+        exclude_ids=frozenset(holdout_ids | {c["transaction_id"] for c in main}),
+        exclude_customers=frozenset(customers),
+        always_include=(),
+    )
+
+
 def write(cases: list[dict], path: Path) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("".join(json.dumps(c) + "\n" for c in cases), encoding="utf-8")

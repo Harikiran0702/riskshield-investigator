@@ -1,14 +1,14 @@
-Comparison on the 10 cases every run finished
+Comparison on the 30 cases every run finished
 
-| Metric | holdout | qwen2.5-3b-holdout |
-|---|---|---|
-| Model | `gemini-3.5-flash` | `ollama:qwen2.5:3b` |
-| Correct BLOCK / correct ALLOW / escalated / harmful | 1 / 0 / 8 / 1 | 1 / 0 / 8 / 1 |
-| Harmful error rate | 10% | 10% |
-| Expected cost per case | $29.00 | $29.00 |
-| Key fraud signals reported as risk | 83% | 11% |
-| Claims whose numbers are in the cited data | 100% | 100% |
-| All four tools called, no tool errors | 100% | 100% |
-| Steps per case | 2.0 | 7.0 |
-| Input / output tokens per case | 4,703 / 2,556 | 27,329 / 2,563 |
-| Latency p50 / p95 (s) | 14 / 23 | 679 / 2,261 |
+| Metric | holdout | qwen2.5-3b-holdout | qwen2.5-3b-tuned-v1-holdout | qwen2.5-3b-tuned-holdout |
+|---|---|---|---|---|
+| Model | `gemini-3.5-flash` | `ollama:qwen2.5:3b` | `ollama:qwen2.5-3b-investigator` | `ollama:qwen2.5-3b-investigator` |
+| Correct BLOCK / correct ALLOW / escalated / harmful | 4 / 1 / 24 / 1 | 2 / 0 / 25 / 3 | 0 / 0 / 28 / 2 | 2 / 2 / 25 / 1 |
+| Harmful error rate | 3% | 10% | 7% | 3% |
+| Expected cost per case | $27.33 | $37.50 | $61.33 | $30.83 |
+| Key fraud signals reported as risk | 83% | 10% | 90% | 77% |
+| Claims whose numbers are in the cited data | 99% | 88% | 98% | 93% |
+| All four tools called, no tool errors | 100% | 97% | 100% | 93% |
+| Steps per case | 2.0 | 7.2 | 2.0 | 2.9 |
+| Input / output tokens per case | 4,710 / 2,323 | 28,183 / 2,625 | 4,431 / 545 | 9,061 / 941 |
+| Latency p50 / p95 (s) | 13 / 20 | 592 / 1,659 | 129 / 145 | 145 / 886 |

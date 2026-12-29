@@ -197,9 +197,12 @@ def main(argv: list[str] | None = None) -> None:
         injection.write(attack_cases, memos, settings)
         holdout = dataset.build_holdout(settings, cases)
         dataset.write(holdout, DATASETS["holdout"][0])
+        train = dataset.build_train(settings, cases, holdout)
+        dataset.write(train, DATASETS["train"][0])
         print(
             f"Wrote {len(cases)} main cases, {len(holdout)} holdout cases, "
-            f"{len(attack_cases)} injection cases and {len(memos)} memos"
+            f"{len(train)} training cases, {len(attack_cases)} injection cases and "
+            f"{len(memos)} memos"
         )
     elif args.command == "run":
         sys.exit(_resumable(_run(args), "run", args.name))

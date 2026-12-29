@@ -11,3 +11,5 @@ dist/
 build/
 runtime/
 .vscode/
+*.gguf
+finetune/Modelfile.base

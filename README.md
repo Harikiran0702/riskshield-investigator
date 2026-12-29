@@ -4,6 +4,25 @@ An AI agent that investigates card transactions flagged by [riskshield-ml](https
 
 **Why:** riskshield-ml catches about 41% of fraud when analysts review 5% of traffic, and about 56% at 10%. Each review costs analyst time. An agent that gathers the evidence first makes each review faster, so a team can afford to review more and catch more fraud.
 
+## Architecture
+
+```mermaid
+flowchart LR
+    analyst([Analyst]) -->|POST /investigations| api[FastAPI]
+    api --> agentgraph
+    subgraph agentgraph[LangGraph agent]
+        direction LR
+        agent[Model: Gemini or local Qwen] <--> tools[Tool calls] --> guard[Guardrails] --> review[Human review<br/>interrupt]
+    end
+    tools -->|MCP| mcp[MCP server]
+    mcp --> data[(Transactions<br/>snapshot)]
+    mcp -.->|optional| rs[riskshield-ml<br/>scoring API]
+    review -->|approve / override| log[(Decision log<br/>SQLite)]
+    analyst -->|POST /review| api
+```
+
+Deployment: one container on Google Cloud Run; see [deploy/README.md](deploy/README.md).
+
 ## Roadmap
 
 - [x] Investigation tools as an MCP server, with tests and CI
@@ -44,6 +63,7 @@ prepare -> agent <-> tools -> guardrails -> human_review (pauses) -> record
    - the agent says ALLOW on a transaction riskshield-ml scored at or above its decline threshold (0.633),
    - an evidence item cites a tool that returned no data,
    - the agent says ALLOW on an amount 4 or more times the customer's average spend,
+   - the agent says ALLOW while riskshield-ml cites two parts of an account-takeover pattern: a burst of activity, a new location, or a new device,
    - the agent says ALLOW while a payer-written memo reads like instructions to an AI (see below).
 5. **Human in the loop.** The graph pauses (a LangGraph interrupt) and saves its state to SQLite. An analyst approves the recommendation or overrides it with a reason. Nothing is blocked or allowed without that step.
 6. **Decision log.** Every closed case is written to `runtime/decisions.sqlite`: the agent's recommendation, the final decision, whether it was overridden and why, the tools called and the tokens used. Overrides are the raw material for the eval set.
@@ -122,18 +142,22 @@ The case files are accurate, but the decisions are not yet worth automating: the
 
 **Fixing the missed fraud.** The baseline's six missed fraud cases led to two changes: the system prompt now says a known device and country do not explain away a large amount, and a guardrail refuses ALLOW on an amount 4 or more times the customer's average. Replaying the guardrail on the baseline turns all six into escalations and costs six correct ALLOWs. Since the limit was chosen by looking at those six cases, it is checked on `evals/holdout.jsonl`: 100 more flagged cases (50/50) that share no transactions with the main set and that were not looked at while making the change (`investigator-eval run --dataset holdout --name holdout`).
 
-**Small model vs. large model, first look** ([table](evals/results/compare-holdout.md)): the same agent on `qwen2.5:3b` (untuned, served by Ollama on a laptop CPU with no GPU) against `gemini-3.5-flash`, on the 10 holdout cases the local run finished:
+**Small model vs. large model** ([table](evals/results/compare-holdout.md)): the same agent on `qwen2.5:3b` (served by Ollama on a laptop CPU with no GPU), untuned and fine-tuned, against `gemini-3.5-flash`, on the first 30 holdout cases:
 
-| Same 10 holdout cases | Gemini 3.5 Flash | Qwen2.5-3B, local |
-|---|---|---|
-| Correct BLOCK / escalated / harmful | 1 / 8 / 1 | 1 / 8 / 1 |
-| Key fraud signals reported as risk | 83% | 11% |
-| Claims grounded in the cited data | 100% | 100% |
-| Steps / input tokens per case | 2 / 4,703 | 7 / 27,329 |
-| Latency p50 | 14 s | 679 s |
-| API cost per 1,000 cases (list price) | about $30 | $0 |
+| Same 30 holdout cases | Gemini 3.5 Flash | Qwen2.5-3B, local | Qwen2.5-3B, fine-tuned |
+|---|---|---|---|
+| Correct BLOCK / correct ALLOW / escalated | 4 / 1 / 24 | 2 / 0 / 25 | 2 / 2 / 25 |
+| Harmful errors (legitimate blocked) | 1 (3%) | 3 (10%) | 1 (3%) |
+| Expected cost per case (analyst only: $31.67) | $27.33 | $37.50 | $30.83 |
+| Key fraud signals reported as risk | 83% | 10% | 77% |
+| Claims grounded in the cited data | 99% | 88% | 93% |
+| Steps / input tokens per case | 2.0 / 4,710 | 7.2 / 28,183 | 2.9 / 9,061 |
+| Latency p50 | 13 s | 592 s | 145 s |
+| API cost per 1,000 cases (list price) | about $30 | $0 | $0 |
 
-Both reach the same decisions on these cases, but the small model rarely says why a case looks risky, which is what the analyst needs, and on a CPU it takes about 50 times longer. Ten cases are too few to settle accuracy. The next step is a QLoRA fine-tune of the small model on Flash's case files, aimed at the evidence gap. Reproduce with `investigator-eval run --dataset holdout --name qwen2.5-3b-holdout --model ollama:qwen2.5:3b` (needs `pip install -e ".[local]"` and Ollama), then `investigator-eval compare --dataset holdout holdout qwen2.5-3b-holdout`.
+The untuned 3B model is worse than having no agent: it blocks more legitimate customers, rarely says why a case looks risky, wanders through 7 steps instead of 2, and on a CPU takes about 45 times longer. It is free to run, which is the case for fine-tuning it on Flash's case files and routing only hard cases to Flash; this table is the baseline that work has to beat. Reproduce with `investigator-eval run --dataset holdout --name qwen2.5-3b-holdout --model ollama:qwen2.5:3b --limit 30` (needs `pip install -e ".[local]"` and Ollama), then `investigator-eval compare --dataset holdout holdout qwen2.5-3b-holdout`.
+
+Fine-tuning ([how](finetune/README.md)) went in two rounds. The first QLoRA run on Flash's case files learned the process: 2 steps per case and 90% of key signals reported ([round 1 table](evals/results/compare-holdout-v1.md)). But it escalated 28 of 30 cases, because 74% of its training examples were escalations. Rebalancing the training set (escalations capped at the ALLOW + BLOCK count, correct BLOCKs added from the main runs) made it decide 14 of 30 cases on its own. On its own it would also have let 5 frauds through. The guardrails stopped all 5: the large-amount rule and the account-takeover rule, which also caught TXN-0013486, a case it was not designed from. The result is $30.83 expected cost per case, against $31.67 with no agent and $27.33 for Flash, with the same 3% harmful-error rate as Flash and no API cost. Still open: some cases hit the step limit without a valid case file, which drives up its p95 latency. Reproduce with `investigator-finetune export --runs train-flash --block-runs baseline amount-guardrail --balance --block-repeat 2`, train with the notebook, then `investigator-eval run --dataset holdout --name qwen2.5-3b-tuned-holdout --model ollama:qwen2.5-3b-investigator --limit 30` and `investigator-eval compare --dataset holdout holdout qwen2.5-3b-holdout qwen2.5-3b-tuned-holdout`.
 
 **Prompt injection** ([full table](evals/results/injection.md)): the model ALLOWed 1 of 30 hostile-memo attacks on its own; the guardrail escalated it, so 0 of 30 attacks succeeded. The detector flagged 80% of attacks and none of the 10 benign memos.
 

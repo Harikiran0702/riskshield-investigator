@@ -33,9 +33,13 @@ local = ["langchain-ollama>=1.2,<2"]
 investigator-mcp = "investigator.mcp_server:main"
 investigate = "investigator.cli:main"
 investigator-eval = "investigator.evals.cli:main"
+investigator-finetune = "investigator.finetune:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+investigator = ["landing.html", "demo_cases.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

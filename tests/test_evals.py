@@ -9,7 +9,7 @@ from mcp import Client
 from investigator import tools
 from investigator.agent.evidence import EvidenceGateway
 from investigator.agent.graph import bind_model
-from investigator.evals import DATASET_PATH, HOLDOUT_PATH, THRESHOLDS_PATH, dataset
+from investigator.evals import DATASET_PATH, HOLDOUT_PATH, THRESHOLDS_PATH, TRAIN_PATH, dataset
 from investigator.evals.grounding import check_case, check_claim
 from investigator.evals.judge import JudgeReport, judge_case
 from investigator.evals.runner import load_results, run
@@ -189,6 +189,19 @@ def test_holdout_is_balanced_disjoint_and_reproducible(settings, frame):
     customers = set(frame.loc[frame["transaction_id"].isin(ids), "customer_id"])
     assert not customers & set(frame.loc[frame["memo"] != "", "customer_id"])
     assert holdout == dataset.build_holdout(settings, main)
+
+
+def test_train_set_never_touches_holdout_customers_or_eval_cases(settings, frame):
+    main = dataset.load(DATASET_PATH)
+    holdout = dataset.load(HOLDOUT_PATH)
+    train = dataset.load(TRAIN_PATH)
+    train_ids = {c["transaction_id"] for c in train}
+    assert len(train) > 400
+    assert not train_ids & {c["transaction_id"] for c in main + holdout}
+    customers = lambda ids: set(frame.loc[frame["transaction_id"].isin(ids), "customer_id"])  # noqa: E731
+    assert not customers(train_ids) & customers({c["transaction_id"] for c in holdout})
+    assert not customers(train_ids) & set(frame.loc[frame["memo"] != "", "customer_id"])
+    assert train == dataset.build_train(settings, main, holdout)
 
 
 def test_compare_uses_only_shared_cases():

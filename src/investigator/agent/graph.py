@@ -42,6 +42,25 @@ from investigator.safety import suspected_injections
 
 SUBMIT_TOOL = "submit_case_file"
 REQUIRED_TOOLS = ("get_customer_history", "find_similar_cases", "explain_score", "check_merchant")
+# riskshield-ml reason codes grouped into the parts of an account-takeover pattern. An ALLOW
+# is not accepted when two or more groups are present: a burst of activity together with a
+# new location or device is how a stolen card usually looks, even on modest amounts.
+TAKEOVER_SIGNALS = {
+    "HIGH_TRANSACTION_VELOCITY": "activity burst",
+    "HIGH_SPENDING_VELOCITY": "activity burst",
+    "RECENT_TRANSACTION_ACTIVITY": "activity burst",
+    "IP_COUNTRY_MISMATCH": "location change",
+    "UNUSUAL_LOCATION": "location change",
+    "CROSS_BORDER": "location change",
+    "NEW_DEVICE": "new device",
+}
+
+
+def takeover_pattern(evidence: dict[str, Any]) -> list[str]:
+    """The account-takeover signal groups riskshield-ml cited, if two or more; else []."""
+    codes = evidence.get("explain_score", {}).get("reason_codes", [])
+    groups = sorted({TAKEOVER_SIGNALS[c] for c in codes if c in TAKEOVER_SIGNALS})
+    return groups if len(groups) >= 2 else []
 
 
 def _merge(left: dict, right: dict) -> dict:
@@ -234,6 +253,11 @@ def build_graph(
                 f"ALLOW on an amount {ratio:.1f} times the customer's average spend "
                 f"(limit {settings.allow_max_amount_ratio:.1f}); a known device and country "
                 "do not rule out account takeover."
+            )
+        takeover = takeover_pattern(state["evidence"])
+        if recommendation == "ALLOW" and takeover:
+            escalate(
+                f"ALLOW despite an account-takeover pattern in the score ({' + '.join(takeover)})."
             )
         injected = suspected_injections(state["evidence"])
         if injected:

@@ -1,0 +1,5 @@
+#!include:.gitignore
+.git
+.venv
+runtime/
+evals/results/

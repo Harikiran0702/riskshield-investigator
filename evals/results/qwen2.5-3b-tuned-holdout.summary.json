@@ -1,0 +1,36 @@
+{
+  "cases": 30,
+  "cases_in_dataset": 100,
+  "model": "ollama:qwen2.5-3b-investigator",
+  "outcomes": {
+    "escalated": 25,
+    "correct_block": 2,
+    "correct_allow": 2,
+    "false_block": 1
+  },
+  "outcomes_before_guardrails": {
+    "escalated": 16,
+    "missed_fraud": 5,
+    "correct_allow": 5,
+    "correct_block": 3,
+    "false_block": 1
+  },
+  "auto_resolved_rate": 0.1667,
+  "harmful_error_rate": 0.0333,
+  "block_precision": 0.6667,
+  "allow_precision": 1.0,
+  "cost_per_case": 30.8333,
+  "cost_per_case_without_agent": 31.6667,
+  "tool_compliance": 0.9333,
+  "guardrail_escalations": 9,
+  "number_grounding": 0.9281,
+  "signal_coverage": 0.7667,
+  "judge_supported": null,
+  "judge_verdicts": {},
+  "cases_judged": 0,
+  "avg_steps": 2.9,
+  "avg_input_tokens": 9060.9,
+  "avg_output_tokens": 941.1667,
+  "latency_p50_s": 144.8,
+  "latency_p95_s": 885.5
+}

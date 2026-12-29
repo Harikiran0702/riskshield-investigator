@@ -28,6 +28,16 @@ def test_health(api):
     assert api.get("/health").json()["status"] == "ok"
 
 
+def test_home_page_links_docs_and_source(api):
+    page = api.get("/")
+    assert page.status_code == 200 and "text/html" in page.headers["content-type"]
+    assert 'href="/docs"' in page.text and "github.com" in page.text
+    assert "{" + "model}" not in page.text and "{" + "repo}" not in page.text
+    assert "{" + "demo_json}" not in page.text and "{" + "base}" not in page.text
+    assert "TXN-0029560" in page.text  # the demo cases are embedded
+    assert api.get("/docs").status_code == 200
+
+
 def test_full_review_flow(api, late_review_id, tmp_path):
     started = api.post("/investigations", json={"transaction_id": late_review_id})
     assert started.status_code == 201
@@ -108,3 +118,12 @@ def test_settings_read_model_from_env_file(monkeypatch, tmp_path):
     assert config.os.environ["GEMINI_API_KEY"] == "test-key"
     monkeypatch.delenv("GEMINI_MODEL")
     monkeypatch.delenv("GEMINI_API_KEY")
+
+
+def test_demo_cases_match_the_saved_eval_results():
+    from investigator import demo
+
+    saved = demo.load()
+    assert [c["transaction_id"] for c in saved] == demo.DEMO_IDS
+    assert saved == demo.build()
+    assert {c["recommendation"] for c in saved} == {"BLOCK", "ALLOW", "ESCALATE"}

@@ -1,0 +1,348 @@
+[
+ {
+  "transaction_id": "TXN-0029560",
+  "amount": 663.76,
+  "merchant_category": "travel",
+  "channel": "mobile",
+  "country": "CA",
+  "ip_country": "CA",
+  "time": "2025-01-21 12:26 UTC",
+  "fraud_probability": 0.926,
+  "model_reasons": [
+   "Amount is well above this customer's usual spend",
+   "Several transactions in a short time",
+   "Transaction country differs from the customer's home country"
+  ],
+  "case_file": {
+   "summary": "Transaction TXN-0029560 for $663.76 in Canada was flagged by RiskShield with a 0.926 fraud probability. The transaction amount far exceeds the customer's previous maximum spend of $137.83 and occurs alongside impossible cross-border velocity across Germany, the US, and Canada within five minutes. Although the device DEV-214-0 is recognized, the combination of extreme velocity, anomalous amount, and confirmed fraud in 3 of 5 similar cases indicates card/account compromise.",
+   "evidence": [
+    {
+     "claim": "RiskShield assigned a fraud probability of 0.926 with decision DECLINE based on reason codes AMOUNT_ABOVE_CUSTOMER_BASELINE, HIGH_TRANSACTION_VELOCITY, and CROSS_BORDER.",
+     "source": "explain_score",
+     "direction": "risk"
+    },
+    {
+     "claim": "The transaction amount of $663.76 is 12.63 times the customer's mean spend of $52.54 and exceeds the maximum transaction of $137.83 observed in the last 30 transactions considered.",
+     "source": "get_customer_history",
+     "direction": "risk"
+    },
+    {
+     "claim": "The customer had transactions in Germany at 12:22:51, the US at 12:25:25, and Canada at 12:26:47 within minutes of each other.",
+     "source": "get_customer_history",
+     "direction": "risk"
+    },
+    {
+     "claim": "3 of 5 most similar cases were confirmed fraud.",
+     "source": "find_similar_cases",
+     "direction": "risk"
+    },
+    {
+     "claim": "Merchant MER-094 has a risk score of 0.393 and a fraud rate of 0.033 with 6 confirmed fraud cases out of 182 known outcomes.",
+     "source": "check_merchant",
+     "direction": "risk"
+    },
+    {
+     "claim": "The transaction used device DEV-214-0, which was used in 27 of the last 30 transactions.",
+     "source": "get_customer_history",
+     "direction": "mitigating"
+    }
+   ],
+   "recommendation": "BLOCK",
+   "confidence": 0.95,
+   "rationale": "The transaction presents severe fraud signals, including physically impossible velocity across multiple countries within minutes, an amount over 12 times the customer's average spend, a fraud probability score of 0.926, and 3 of 5 similar historical cases resulting in confirmed fraud."
+  },
+  "recommendation": "BLOCK",
+  "guardrails": [],
+  "was_fraud": true
+ },
+ {
+  "transaction_id": "TXN-0014350",
+  "amount": 15.8,
+  "merchant_category": "digital",
+  "channel": "mobile",
+  "country": "US",
+  "ip_country": "US",
+  "time": "2025-01-11 00:24 UTC",
+  "fraud_probability": 0.085,
+  "model_reasons": [
+   "Several transactions in a short time",
+   "Made between midnight and 6 AM (UTC)",
+   "Merchant has an elevated risk score"
+  ],
+  "case_file": {
+   "summary": "Transaction TXN-0014350 for $15.80 was flagged for review due to rapid transaction velocity, time of day, and elevated merchant risk. However, the transaction was completed using the customer's primary device (DEV-581-0) in their home country (US) for an amount consistent with their average spend. All evidence indicates normal customer activity, so the transaction is recommended for approval.",
+   "evidence": [
+    {
+     "claim": "riskshield-ml assigned a fraud probability of 0.085 with a decision of REVIEW for transaction TXN-0014350.",
+     "source": "explain_score",
+     "direction": "mitigating"
+    },
+    {
+     "claim": "The model flagged reason codes for high transaction velocity, unusual time (00:24 UTC), and merchant risk signal.",
+     "source": "explain_score",
+     "direction": "risk"
+    },
+    {
+     "claim": "The transaction amount of $15.80 is 0.62 times the customer's average spend of $25.58 and well below their maximum prior spend of $73.70.",
+     "source": "get_customer_history",
+     "direction": "mitigating"
+    },
+    {
+     "claim": "The transaction originated from device DEV-581-0 in country US, which matches the customer's home country and was used in 26 of 27 prior transactions.",
+     "source": "get_customer_history",
+     "direction": "mitigating"
+    },
+    {
+     "claim": "Out of 27 prior customer transactions, 5 have known outcomes and none were confirmed fraud.",
+     "source": "get_customer_history",
+     "direction": "mitigating"
+    },
+    {
+     "claim": "Merchant MER-067 has a merchant risk score of 0.679, with 2 confirmed fraud cases out of 40 known outcomes.",
+     "source": "check_merchant",
+     "direction": "risk"
+    },
+    {
+     "claim": "Among 5 similar cases identified, 3 were legitimate and 2 were confirmed fraud.",
+     "source": "find_similar_cases",
+     "direction": "neutral"
+    }
+   ],
+   "recommendation": "ALLOW",
+   "confidence": 0.85,
+   "rationale": "The transaction strongly aligns with the customer's normal spending profile, utilizing their primary device and home country for an amount well within their typical range. Although flagged for minor velocity and elevated merchant risk, the low model risk score (8.5%) and consistent user behavior support allowing the transaction."
+  },
+  "recommendation": "ALLOW",
+  "guardrails": [],
+  "was_fraud": false
+ },
+ {
+  "transaction_id": "TXN-0011531",
+  "amount": 254.91,
+  "merchant_category": "digital",
+  "channel": "mobile",
+  "country": "US",
+  "ip_country": "US",
+  "time": "2025-01-09 02:49 UTC",
+  "fraud_probability": 0.187,
+  "model_reasons": [
+   "Amount is well above this customer's usual spend",
+   "Made between midnight and 6 AM (UTC)",
+   "Merchant has an elevated risk score"
+  ],
+  "case_file": {
+   "summary": "Transaction TXN-0011531 for $254.91 was flagged by RiskShield (probability 0.187, REVIEW) at digital merchant MER-039. The purchase occurred on the customer's primary device and home country/IP (US), but the amount is 3.68 times their mean spend ($69.24) and the merchant carries an elevated risk score of 0.81. Out of 5 similar historical cases with known outcomes, 4 were legitimate and 1 was confirmed fraud.",
+   "evidence": [
+    {
+     "claim": "RiskShield assigned a fraud probability of 0.187 with a REVIEW decision due to amount above baseline, unusual time, and elevated merchant risk score.",
+     "source": "explain_score",
+     "direction": "risk"
+    },
+    {
+     "claim": "The transaction amount of $254.91 is 3.68 times the customer's mean spend of $69.24, though it does not exceed their maximum historical spend of $293.47.",
+     "source": "get_customer_history",
+     "direction": "risk"
+    },
+    {
+     "claim": "The purchase was made using primary device DEV-111-0 (used in 26 of the last 30 transactions) with matching transaction and IP country US.",
+     "source": "get_customer_history",
+     "direction": "mitigating"
+    },
+    {
+     "claim": "Merchant MER-039 has an elevated risk score of 0.81, with 0 confirmed fraud cases out of 15 known outcomes among 125 total prior transactions.",
+     "source": "check_merchant",
+     "direction": "risk"
+    },
+    {
+     "claim": "In 5 similar cases with known outcomes, 4 were legitimate and 1 was confirmed fraud.",
+     "source": "find_similar_cases",
+     "direction": "mitigating"
+    }
+   ],
+   "recommendation": "ESCALATE",
+   "confidence": 0.85,
+   "rationale": "The transaction presents mixed signals: while it originated from the customer's known primary device and home IP/country, the amount is 3.68 times the customer's mean spend at a merchant with an elevated risk score (0.81). Because account takeover or compromise can occur from primary devices and there is no history of similar-sized digital merchant purchases, manual escalation is recommended."
+  },
+  "recommendation": "ESCALATE",
+  "guardrails": [],
+  "was_fraud": true
+ },
+ {
+  "transaction_id": "TXN-0016108",
+  "amount": 40.34,
+  "merchant_category": "grocery",
+  "channel": "pos",
+  "country": "CA",
+  "ip_country": "CA",
+  "time": "2025-01-12 04:58 UTC",
+  "fraud_probability": 0.066,
+  "model_reasons": [
+   "Device not seen before for this customer",
+   "Made between midnight and 6 AM (UTC)",
+   "Several transactions in a short time"
+  ],
+  "case_file": {
+   "summary": "Transaction TXN-0016108 ($40.34 in Canada) was flagged by RiskShield for high velocity, unusual timing, and a new device (DEV-50-24). The transaction occurred just two seconds after a prior purchase in Germany, representing physically impossible travel. Furthermore, merchant MER-079 exhibits a elevated fraud rate of 9.52%, and the customer's account has one prior confirmed fraud incident.",
+   "evidence": [
+    {
+     "claim": "RiskShield model assigned a fraud probability of 0.066 with a REVIEW decision, citing reason codes NEW_DEVICE, UNUSUAL_TIME, and HIGH_TRANSACTION_VELOCITY.",
+     "source": "explain_score",
+     "direction": "risk"
+    },
+    {
+     "claim": "The transaction was made using device DEV-50-24, which has not been seen before in the customer's history.",
+     "source": "get_customer_history",
+     "direction": "risk"
+    },
+    {
+     "claim": "The transaction occurred in Canada just two seconds after another transaction on a different device in Germany.",
+     "source": "get_customer_history",
+     "direction": "risk"
+    },
+    {
+     "claim": "Merchant MER-079 has a confirmed fraud rate of 9.52% (6 of 63 known outcomes), which is higher than the overall baseline fraud rate of 3.86%.",
+     "source": "check_merchant",
+     "direction": "risk"
+    },
+    {
+     "claim": "The customer's account has 1 confirmed fraud outcome among 16 transactions with known outcomes out of 30 considered.",
+     "source": "get_customer_history",
+     "direction": "risk"
+    },
+    {
+     "claim": "The transaction amount of $40.34 is below the customer's mean transaction spend of $69.69.",
+     "source": "get_customer_history",
+     "direction": "mitigating"
+    },
+    {
+     "claim": "All 5 most similar past cases with known outcomes were determined to be legitimate.",
+     "source": "find_similar_cases",
+     "direction": "mitigating"
+    }
+   ],
+   "recommendation": "BLOCK",
+   "confidence": 0.85,
+   "rationale": "Multiple independent risk signals point to potential fraud, including impossible physical travel (a 2-second gap between transactions in Germany and Canada), an unrecognized device, high velocity, and an elevated merchant fraud rate. Despite a moderate transaction amount and past legitimate travel to Canada, the physical impossibility of consecutive transactions across continents on different devices warrants blocking this transaction."
+  },
+  "recommendation": "BLOCK",
+  "guardrails": [],
+  "was_fraud": false
+ },
+ {
+  "transaction_id": "TXN-0013059",
+  "amount": 1263.32,
+  "merchant_category": "grocery",
+  "channel": "pos",
+  "country": "US",
+  "ip_country": "US",
+  "time": "2025-01-10 03:46 UTC",
+  "fraud_probability": 0.682,
+  "model_reasons": [
+   "Amount is well above this customer's usual spend",
+   "Device not seen before for this customer",
+   "Made between midnight and 6 AM (UTC)"
+  ],
+  "case_file": {
+   "summary": "Transaction TXN-0013059 for $1263.32 was flagged by RiskShield (score 0.682, DECLINE) due to an unseen device and an exceptionally high purchase amount. While the purchase occurred in the customer's home country (US) at a low-risk grocery merchant, the amount is 12.46 times higher than the customer's average spend and exceeds their previous maximum transaction of $348.77. Additionally, the customer's history reflects a prior confirmed fraud incident.",
+   "evidence": [
+    {
+     "claim": "RiskShield assigned a fraud probability of 0.682 and a DECLINE decision based on amount above baseline, new device, and unusual transaction time.",
+     "source": "explain_score",
+     "direction": "risk"
+    },
+    {
+     "claim": "The transaction amount of $1263.32 is 12.46 times the customer's mean spend of $101.42 and exceeds their largest prior spend of $348.77.",
+     "source": "get_customer_history",
+     "direction": "risk"
+    },
+    {
+     "claim": "The transaction was attempted from device DEV-325-11, which has not been seen before in the customer's transaction history.",
+     "source": "get_customer_history",
+     "direction": "risk"
+    },
+    {
+     "claim": "The customer has 1 confirmed fraud outcome out of 9 known outcomes across their 20 prior transactions.",
+     "source": "get_customer_history",
+     "direction": "risk"
+    },
+    {
+     "claim": " Both the transaction country and IP country are US, matching the customer's home country and primary past location.",
+     "source": "get_customer_history",
+     "direction": "mitigating"
+    },
+    {
+     "claim": "Merchant MER-043 has a fraud rate of 0.0294 (1 confirmed fraud out of 34 known outcomes), lower than the overall fraud rate of 0.0487.",
+     "source": "check_merchant",
+     "direction": "mitigating"
+    },
+    {
+     "claim": "Among 5 similar past flagged transactions, 2 were confirmed fraud and 3 were legitimate.",
+     "source": "find_similar_cases",
+     "direction": "neutral"
+    }
+   ],
+   "recommendation": "BLOCK",
+   "confidence": 0.85,
+   "rationale": "The transaction exhibits multiple major fraud indicators, including a new device, a spend level more than 12 times the customer's baseline, and prior fraud on the account. These strong risk signals outweigh the transaction occurring within the customer's home country."
+  },
+  "recommendation": "BLOCK",
+  "guardrails": [],
+  "was_fraud": true
+ },
+ {
+  "transaction_id": "TXN-0011549",
+  "amount": 134.23,
+  "merchant_category": "electronics",
+  "channel": "mobile",
+  "country": "US",
+  "ip_country": "US",
+  "time": "2025-01-09 03:09 UTC",
+  "fraud_probability": 0.176,
+  "model_reasons": [
+   "Amount is well above this customer's usual spend",
+   "Made between midnight and 6 AM (UTC)",
+   "Several transactions in a short time"
+  ],
+  "case_file": {
+   "summary": "Transaction TXN-0011549 for $134.23 at an electronics merchant was flagged for unusual velocity, off-hours timing, and high spend relative to baseline. The customer used a known device in the US, but the purchase occurred 26 seconds after a transaction in Canada and represents their largest spend to date ($134.23 vs $25.95 average). Given mixed similar case outcomes and conflicting risk signals, human review is recommended.",
+   "evidence": [
+    {
+     "claim": "The RiskShield model assigned a fraud probability of 0.176 with a decision of REVIEW, citing amount above baseline, unusual time, and high velocity.",
+     "source": "explain_score",
+     "direction": "risk"
+    },
+    {
+     "claim": "The transaction amount of $134.23 is 5.17 times the customer's mean spend of $25.95 and exceeds their previous maximum transaction of $80.44.",
+     "source": "get_customer_history",
+     "direction": "risk"
+    },
+    {
+     "claim": "The transaction occurred 26 seconds after TXN-0011548, which was placed in Canada using device DEV-113-19.",
+     "source": "get_customer_history",
+     "direction": "risk"
+    },
+    {
+     "claim": "The purchase was made using a known device (DEV-113-0) and within the customer's home country (US).",
+     "source": "get_customer_history",
+     "direction": "mitigating"
+    },
+    {
+     "claim": "Among 5 similar historical cases, 2 were confirmed fraud and 3 were legitimate.",
+     "source": "find_similar_cases",
+     "direction": "neutral"
+    },
+    {
+     "claim": "Merchant MER-047 has a fraud rate of 0% with 0 confirmed fraud cases across 22 known outcomes out of 146 prior transactions.",
+     "source": "check_merchant",
+     "direction": "mitigating"
+    }
+   ],
+   "recommendation": "ESCALATE",
+   "confidence": 0.8,
+   "rationale": "While the purchase originates from the customer's home country and known device at a low-risk merchant, the transaction amount is 5.17 times the average spend and occurred just 26 seconds after a transaction in Canada, creating a mixed risk profile that warrants human review."
+  },
+  "recommendation": "ESCALATE",
+  "guardrails": [],
+  "was_fraud": false
+ }
+]

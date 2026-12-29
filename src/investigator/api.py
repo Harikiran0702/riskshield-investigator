@@ -9,18 +9,22 @@ Run:
 """
 
 import hmac
+import json
 import uuid
 from collections.abc import AsyncIterator, Callable
 from contextlib import AbstractAsyncContextManager, AsyncExitStack, asynccontextmanager
+from pathlib import Path
 from typing import Any, Literal
 
-from fastapi import Depends, FastAPI, Header, HTTPException, Request
+from fastapi import Depends, FastAPI, HTTPException, Request, Security
+from fastapi.responses import HTMLResponse
+from fastapi.security import APIKeyHeader
 from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
 from langgraph.types import Command
 from mcp import Client
 from pydantic import BaseModel, Field
 
-from investigator import __version__
+from investigator import __version__, demo
 from investigator.agent.case_file import Review
 from investigator.agent.decision_log import DecisionLog
 from investigator.agent.evidence import EvidenceGateway, stdio_client
@@ -29,9 +33,32 @@ from investigator.agent.llm import build_chat_model, cost_usd
 from investigator.config import Settings
 from investigator.store import TRANSACTION_ID
 
+REPO_URL = "https://github.com/Harikiran0702/riskshield-investigator"
+
+API_DESCRIPTION = f"""
+Investigates card payments that the riskshield-ml fraud model flagged for review.
+
+You send a transaction ID. The service gathers the evidence (customer history, similar past
+cases, the model's reasons, the merchant's record) and returns a case file with a
+recommendation: BLOCK, ALLOW or ESCALATE. The case then waits for an analyst, who approves
+or overrides it with `/review`. Nothing is blocked or allowed until that happens.
+
+Each new investigation calls a paid model, so these endpoints need an access key. Click
+**Authorize**, paste the key once, then use **Try it out** on any endpoint. All transactions
+are synthetic; `TXN-0029993` is a good one to start with.
+
+[Source code and eval results]({REPO_URL})
+"""
+API_KEY_HEADER = APIKeyHeader(
+    name="X-API-Key", auto_error=False, description="Access key for the investigation endpoints"
+)
+LANDING_PAGE = (Path(__file__).parent / "landing.html").read_text(encoding="utf-8")
+# Saved case files for the home page demo; "</" is escaped so the JSON can sit in a <script>.
+DEMO_JSON = json.dumps(demo.load()).replace("</", "<\\/")
+
 
 class InvestigationRequest(BaseModel):
-    transaction_id: str = Field(pattern=TRANSACTION_ID.pattern)
+    transaction_id: str = Field(pattern=TRANSACTION_ID.pattern, examples=["TXN-0029993"])
 
 
 class Usage(BaseModel):
@@ -81,9 +108,22 @@ def create_app(
             app.state.graph = build_graph(model, gateway, settings, decision_log, checkpointer)
             yield
 
-    app = FastAPI(title="RiskShield Investigator", version=__version__, lifespan=lifespan)
+    app = FastAPI(
+        title="RiskShield Investigator",
+        version=__version__,
+        description=API_DESCRIPTION,
+        lifespan=lifespan,
+        openapi_tags=[
+            {
+                "name": "Investigations",
+                "description": "Start a case, read it, and record the analyst's decision.",
+            },
+            {"name": "Service", "description": "Status checks."},
+        ],
+        swagger_ui_parameters={"defaultModelsExpandDepth": -1},
+    )
 
-    def require_key(x_api_key: str | None = Header(default=None)) -> None:
+    def require_key(x_api_key: str | None = Security(API_KEY_HEADER)) -> None:
         if settings.api_key and not hmac.compare_digest(x_api_key or "", settings.api_key):
             raise HTTPException(status_code=401, detail="Invalid or missing API key")
 
@@ -115,12 +155,34 @@ def create_app(
             ),
         )
 
-    @app.get("/health")
+    @app.get("/", response_class=HTMLResponse, include_in_schema=False)
+    async def home(request: Request) -> str:
+        return (
+            LANDING_PAGE.replace("{repo}", REPO_URL)
+            .replace("{model}", settings.llm_model)
+            .replace("{version}", __version__)
+            .replace("{base}", str(request.base_url).rstrip("/"))
+            .replace("{demo_json}", DEMO_JSON)
+        )
+
+    @app.get("/health", tags=["Service"], summary="Check the service is up")
     async def health() -> dict[str, str]:
         return {"status": "ok", "model": settings.llm_model, "version": __version__}
 
-    @app.post("/investigations", dependencies=[Depends(require_key)], status_code=201)
+    @app.post(
+        "/investigations",
+        dependencies=[Depends(require_key)],
+        status_code=201,
+        tags=["Investigations"],
+        summary="Investigate a flagged payment",
+        responses={
+            401: {"description": "Missing or wrong access key"},
+            404: {"description": "No such transaction"},
+        },
+    )
     async def start(body: InvestigationRequest, request: Request) -> InvestigationView:
+        """Gathers the evidence and writes the case file. Takes about 15 seconds. The case
+        comes back with status `awaiting_review` until an analyst decides."""
         # Check the transaction exists before spending any model tokens on it.
         probe = await request.app.state.gateway.call(
             "explain_score", {"transaction_id": body.transaction_id}
@@ -136,12 +198,26 @@ def create_app(
         await request.app.state.graph.ainvoke({"transaction_id": body.transaction_id}, config)
         return await view(request, investigation_id)
 
-    @app.get("/investigations/{investigation_id}", dependencies=[Depends(require_key)])
+    @app.get(
+        "/investigations/{investigation_id}",
+        dependencies=[Depends(require_key)],
+        tags=["Investigations"],
+        summary="Get a case and its current status",
+        responses={404: {"description": "No such investigation"}},
+    )
     async def get(investigation_id: str, request: Request) -> InvestigationView:
         return await view(request, investigation_id)
 
-    @app.post("/investigations/{investigation_id}/review", dependencies=[Depends(require_key)])
+    @app.post(
+        "/investigations/{investigation_id}/review",
+        dependencies=[Depends(require_key)],
+        tags=["Investigations"],
+        summary="Approve or override the recommendation",
+        responses={409: {"description": "The case was already reviewed"}},
+    )
     async def review(investigation_id: str, body: Review, request: Request) -> InvestigationView:
+        """Records the analyst's decision and closes the case. To override, set `action` to
+        `override`, give the `final_decision` and say why in `note`."""
         current = await view(request, investigation_id)
         if current.status != "awaiting_review":
             raise HTTPException(status_code=409, detail="Investigation is already closed")

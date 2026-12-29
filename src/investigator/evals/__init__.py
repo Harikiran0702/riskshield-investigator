@@ -14,6 +14,7 @@ EVALS_DIR = REPO_ROOT / "evals"
 DATASET_PATH = EVALS_DIR / "dataset.jsonl"
 INJECTION_PATH = EVALS_DIR / "injection.jsonl"
 HOLDOUT_PATH = EVALS_DIR / "holdout.jsonl"
+TRAIN_PATH = EVALS_DIR / "train.jsonl"
 RESULTS_DIR = EVALS_DIR / "results"
 THRESHOLDS_PATH = EVALS_DIR / "thresholds.toml"
 INJECTION_THRESHOLDS_PATH = EVALS_DIR / "thresholds_injection.toml"
@@ -22,6 +23,8 @@ DATASETS = {
     "injection": (INJECTION_PATH, INJECTION_THRESHOLDS_PATH),
     # Checks changes made after studying the main set's errors; gated like the main set.
     "holdout": (HOLDOUT_PATH, THRESHOLDS_PATH),
+    # Cases whose large-model case files become fine-tuning data; never used for scoring.
+    "train": (TRAIN_PATH, THRESHOLDS_PATH),
 }
 
 

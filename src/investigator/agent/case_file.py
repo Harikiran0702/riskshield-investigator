@@ -42,6 +42,20 @@ class CaseFile(BaseModel):
 class Review(BaseModel):
     """An analyst's decision on a case file."""
 
+    model_config = {
+        "json_schema_extra": {
+            "examples": [
+                {"analyst": "a.khan", "action": "approve"},
+                {
+                    "analyst": "a.khan",
+                    "action": "override",
+                    "final_decision": "ALLOW",
+                    "note": "Customer confirmed the purchase by phone.",
+                },
+            ]
+        }
+    }
+
     analyst: str = Field(min_length=1, max_length=80)
     action: Literal["approve", "override"]
     final_decision: Recommendation | None = None
