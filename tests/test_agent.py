@@ -114,6 +114,36 @@ def test_invalid_case_file_is_sent_back(store, settings, late_review_id):
     assert paused.values["case_file"]["confidence"] == 0.85
 
 
+NO_SOURCE = [
+    {"claim": "Amount is 9x the mean", "direction": "risk"},
+    {"claim": "3 of 5 similar cases were fraud", "direction": "risk"},
+    {"claim": "Merchant risk is elevated", "direction": "risk"},
+]
+
+
+def test_rejection_names_each_bad_field_once_and_what_it_must_be(store, settings, late_review_id):
+    model = ScriptedModel(
+        [gather(late_review_id), submit(evidence=NO_SOURCE, confidence=1.7), submit()]
+    )
+    investigate(store, settings, model, late_review_id)
+    rejection = [m for m in tool_messages(model.seen[-1]) if m.name == "submit_case_file"][0]
+    text = rejection.content
+    assert text.count('"evidence[].source": missing') == 1
+    assert "get_customer_history, find_similar_cases" in text
+    assert '"confidence"' in text and "from 0 to 1" in text
+    assert "errors.pydantic.dev" not in text and len(text) < 600
+
+
+def test_same_invalid_case_file_twice_escalates_at_once(store, settings, late_review_id):
+    model = ScriptedModel(
+        [gather(late_review_id), submit(evidence=NO_SOURCE), submit(evidence=NO_SOURCE), submit()]
+    )
+    paused, _, _ = investigate(store, settings, model, late_review_id)
+    assert len(model.seen) == 3  # never asked a fourth time
+    assert paused.values["recommendation"] == "ESCALATE"
+    assert "same invalid case file" in paused.values["guardrails"][0]
+
+
 def test_step_limit_escalates(store, late_review_id):
     settings = Settings(max_agent_steps=3)
     model = ScriptedModel([])  # only ever answers in text, never calls a tool

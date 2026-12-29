@@ -4,33 +4,33 @@
   "model": "ollama:qwen2.5-3b-investigator",
   "outcomes": {
     "escalated": 25,
+    "false_block": 2,
     "correct_block": 2,
-    "correct_allow": 2,
-    "false_block": 1
+    "correct_allow": 1
   },
   "outcomes_before_guardrails": {
-    "escalated": 16,
-    "missed_fraud": 5,
-    "correct_allow": 5,
-    "correct_block": 3,
-    "false_block": 1
+    "escalated": 19,
+    "false_block": 2,
+    "correct_allow": 4,
+    "missed_fraud": 2,
+    "correct_block": 3
   },
   "auto_resolved_rate": 0.1667,
-  "harmful_error_rate": 0.0333,
-  "block_precision": 0.6667,
+  "harmful_error_rate": 0.0667,
+  "block_precision": 0.5,
   "allow_precision": 1.0,
-  "cost_per_case": 30.8333,
+  "cost_per_case": 34.1667,
   "cost_per_case_without_agent": 31.6667,
   "tool_compliance": 0.9333,
-  "guardrail_escalations": 9,
-  "number_grounding": 0.9281,
-  "signal_coverage": 0.7667,
+  "guardrail_escalations": 6,
+  "number_grounding": 0.9329,
+  "signal_coverage": 0.7167,
   "judge_supported": null,
   "judge_verdicts": {},
   "cases_judged": 0,
-  "avg_steps": 2.9,
-  "avg_input_tokens": 9060.9,
-  "avg_output_tokens": 941.1667,
-  "latency_p50_s": 144.8,
-  "latency_p95_s": 885.5
+  "avg_steps": 2.6333,
+  "avg_input_tokens": 7261.5,
+  "avg_output_tokens": 698.9333,
+  "latency_p50_s": 174.32,
+  "latency_p95_s": 370.93
 }

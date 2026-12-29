@@ -63,6 +63,38 @@ def takeover_pattern(evidence: dict[str, Any]) -> list[str]:
     return groups if len(groups) >= 2 else []
 
 
+FIELD_HINTS = {
+    "summary": "two to four plain sentences",
+    "evidence": "a list of at least 3 items",
+    "evidence[].claim": "one fact taken from a tool result",
+    "evidence[].source": "the tool the fact came from: " + ", ".join(REQUIRED_TOOLS),
+    "evidence[].direction": "risk, mitigating or neutral",
+    "recommendation": "BLOCK, ALLOW or ESCALATE",
+    "confidence": "a number from 0 to 1",
+    "rationale": "one or two sentences",
+}
+
+
+def case_file_problem(error: ValidationError) -> str:
+    """A short rejection a small model can act on, instead of Pydantic's full dump.
+
+    Each failing field is named once (errors on every evidence item collapse into one line)
+    with what it has to be.
+    """
+    lines: dict[str, str] = {}
+    for e in error.errors():
+        field = ".".join("[]" if isinstance(p, int) else str(p) for p in e["loc"])
+        field = field.replace(".[]", "[]")
+        if field in lines:
+            continue
+        what = "missing" if e["type"] == "missing" else e["msg"].lower()
+        hint = FIELD_HINTS.get(field)
+        lines[field] = f'- "{field}": {what}' + (f"; it must be {hint}." if hint else ".")
+    return "Rejected. Fix these fields and call submit_case_file again:\n" + "\n".join(
+        lines.values()
+    )
+
+
 def _merge(left: dict, right: dict) -> dict:
     return {**left, **right}
 
@@ -77,6 +109,9 @@ class InvestigationState(TypedDict, total=False):
     input_tokens: Annotated[int, operator.add]
     output_tokens: Annotated[int, operator.add]
     case_file: dict[str, Any]
+    # The last rejected case file, to spot a model resubmitting it unchanged.
+    rejected_submit: str
+    repeated_submit: bool
     agent_recommendation: str
     recommendation: str
     guardrails: list[str]
@@ -189,7 +224,11 @@ def build_graph(
                 try:
                     update["case_file"] = CaseFile.model_validate(call["args"]).model_dump()
                 except ValidationError as error:
-                    problem = f"The case file is invalid. Fix it and resubmit: {error}"
+                    problem = case_file_problem(error)
+                    submitted = json.dumps(call["args"], sort_keys=True, default=str)
+                    if submitted == state.get("rejected_submit"):
+                        update["repeated_submit"] = True
+                    update["rejected_submit"] = submitted
             messages.append(
                 ToolMessage(
                     problem or "Case file received.",
@@ -204,9 +243,16 @@ def build_graph(
     def after_tools(state: InvestigationState) -> Literal["guardrails", "agent", "fallback"]:
         if state.get("case_file"):
             return "guardrails"
-        return "fallback" if state["steps"] >= settings.max_agent_steps else "agent"
+        if state.get("repeated_submit") or state["steps"] >= settings.max_agent_steps:
+            return "fallback"
+        return "agent"
 
     def fallback(state: InvestigationState) -> dict:
+        reason = (
+            "The model resubmitted the same invalid case file."
+            if state.get("repeated_submit")
+            else "Step limit reached without a valid case file."
+        )
         return {
             "case_file": {
                 "summary": (
@@ -218,7 +264,7 @@ def build_graph(
                 "confidence": 0.0,
                 "rationale": "No valid case file; escalated by the step limit.",
             },
-            "guardrails": ["Step limit reached without a valid case file."],
+            "guardrails": [reason],
         }
 
     def guardrails(state: InvestigationState) -> dict:
