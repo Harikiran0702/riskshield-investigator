@@ -32,6 +32,12 @@ from investigator.agent.decision_log import DecisionLog
 from investigator.agent.evidence import EvidenceGateway, stdio_client
 from investigator.agent.graph import bind_model, build_graph
 from investigator.agent.llm import build_chat_model, cost_usd
+from investigator.agent.storage import (
+    DocStore,
+    DocStoreDecisionLog,
+    DocStoreSaver,
+    FirestoreDocStore,
+)
 from investigator.config import Settings
 from investigator.store import TRANSACTION_ID
 
@@ -99,6 +105,9 @@ def create_app(
     *,
     model_factory: Callable[[Settings], Any] = build_chat_model,
     client_factory: Callable[[], AbstractAsyncContextManager[Client]] = stdio_client,
+    doc_store_factory: Callable[[Settings], DocStore] = lambda s: FirestoreDocStore(
+        s.firestore_project
+    ),
 ) -> FastAPI:
     settings = settings or Settings.from_env()
 
@@ -107,13 +116,24 @@ def create_app(
         settings.runtime_dir.mkdir(parents=True, exist_ok=True)
         async with AsyncExitStack() as stack:
             client = await stack.enter_async_context(client_factory())
-            checkpointer = await stack.enter_async_context(
-                AsyncSqliteSaver.from_conn_string(str(settings.runtime_dir / "checkpoints.sqlite"))
-            )
+            if settings.store == "firestore":
+                docs = doc_store_factory(settings)
+                checkpointer = DocStoreSaver(docs)
+                decision_log = DocStoreDecisionLog(docs)
+            elif settings.store == "sqlite":
+                checkpointer = await stack.enter_async_context(
+                    AsyncSqliteSaver.from_conn_string(
+                        str(settings.runtime_dir / "checkpoints.sqlite")
+                    )
+                )
+                decision_log = DecisionLog(settings.runtime_dir / "decisions.sqlite")
+            else:
+                raise ValueError(
+                    f"INVESTIGATOR_STORE must be sqlite or firestore: {settings.store}"
+                )
             gateway = EvidenceGateway(client)
             await gateway.load_tools()
             model = bind_model(model_factory(settings), gateway)
-            decision_log = DecisionLog(settings.runtime_dir / "decisions.sqlite")
             app.state.gateway = gateway
             app.state.decision_log = decision_log
             app.state.graph = build_graph(model, gateway, settings, decision_log, checkpointer)

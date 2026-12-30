@@ -13,6 +13,11 @@ At demo traffic this stays inside the free tiers:
   when idle, so it uses nothing between visits. [Pricing](https://cloud.google.com/run/pricing)
 - **Gemini on Vertex AI** is charged per token, about $0.03 per investigation with
   `gemini-3.5-flash` at list price; new Google Cloud accounts' trial credits cover it.
+- **Firestore** keeps saved investigations so they survive restarts. Its free tier
+  covers a demo: 1 GiB stored, 50,000 document reads and 20,000 writes a day, on the
+  project's `(default)` database only. One investigation, start to review, uses about
+  60 writes and 50 reads, so the free tier covers about 300 a day.
+  [Pricing](https://cloud.google.com/firestore/pricing)
 - **Artifact Registry** stores the container image (about 830 MB); storage over the free
   allowance costs a few cents a month.
 
@@ -35,7 +40,11 @@ python -c "import secrets; print(secrets.token_urlsafe(32), end='')" \
 PROJECT_ID=$(gcloud config get-value project)
 PROJECT_NUMBER=$(gcloud projects describe "$PROJECT_ID" --format='value(projectNumber)')
 SA="serviceAccount:${PROJECT_NUMBER}-compute@developer.gserviceaccount.com"
-gcloud services enable aiplatform.googleapis.com
+gcloud services enable aiplatform.googleapis.com firestore.googleapis.com
+# Saved investigations: the free-tier (default) database, in Native mode.
+gcloud firestore databases create --location=us-central1
+gcloud projects add-iam-policy-binding "$PROJECT_ID" \
+    --member="$SA" --role=roles/datastore.user
 gcloud secrets add-iam-policy-binding investigator-api-key \
     --member="$SA" --role=roles/secretmanager.secretAccessor
 gcloud projects add-iam-policy-binding "$PROJECT_ID" \
@@ -53,15 +62,16 @@ gcloud run deploy riskshield-investigator \
   --allow-unauthenticated \
   --min-instances 0 --max-instances 1 \
   --cpu 1 --memory 1Gi --timeout 300 \
-  --set-env-vars GEMINI_MODEL=gemini-3.5-flash,GOOGLE_GENAI_USE_VERTEXAI=true,GOOGLE_CLOUD_PROJECT=$PROJECT_ID,GOOGLE_CLOUD_LOCATION=global \
+  --set-env-vars GEMINI_MODEL=gemini-3.5-flash,GOOGLE_GENAI_USE_VERTEXAI=true,GOOGLE_CLOUD_PROJECT=$PROJECT_ID,GOOGLE_CLOUD_LOCATION=global,INVESTIGATOR_STORE=firestore \
   --set-secrets INVESTIGATOR_API_KEY=investigator-api-key:latest
 ```
 
 `--allow-unauthenticated` makes the URL reachable; every endpoint except `/health` still
-requires the `X-API-Key` header. `--max-instances 1` matters: a paused investigation
-lives in that instance's SQLite file, so the review must reach the same instance. The
-file is lost when the instance shuts down, which is fine for a demo; a real deployment
-would move checkpoints and the decision log to Cloud SQL.
+requires the `X-API-Key` header. `INVESTIGATOR_STORE=firestore` saves every step of an
+investigation and the decision log in Firestore, so a case paused for review, or one that
+stopped partway, is still there after the instance shuts down or restarts. Without it
+the service keeps them in SQLite files on the instance, which are lost when it stops.
+`--max-instances 1` keeps the demo's cost and model spend bounded.
 
 Gemini runs on Vertex AI under the service's own identity, so no model key is stored. To use a
 Gemini API key instead, store it as a secret and replace the three `GOOGLE_*` variables with

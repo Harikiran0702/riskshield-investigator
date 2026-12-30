@@ -54,6 +54,10 @@ class Settings:
 
     # Service
     runtime_dir: Path = DEFAULT_RUNTIME_DIR
+    # Where saved investigations live: "sqlite" (files in runtime_dir) or "firestore"
+    # (survives restarts on Cloud Run; uses the Google Cloud project's default database).
+    store: str = "sqlite"
+    firestore_project: str | None = None
     api_key: str | None = None
 
     @classmethod
@@ -76,4 +80,6 @@ class Settings:
             llm_output_price_per_m=_float_env("INVESTIGATOR_OUTPUT_PRICE_PER_M", 0.0),
             runtime_dir=Path(os.environ.get("INVESTIGATOR_RUNTIME_DIR", DEFAULT_RUNTIME_DIR)),
             api_key=os.environ.get("INVESTIGATOR_API_KEY") or None,
+            store=os.environ.get("INVESTIGATOR_STORE", "sqlite").lower(),
+            firestore_project=os.environ.get("GOOGLE_CLOUD_PROJECT") or None,
         )
