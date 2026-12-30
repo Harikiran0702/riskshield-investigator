@@ -80,6 +80,67 @@ def test_override_needs_a_note(api, late_review_id):
     assert api.get(f"/investigations/{case_id}").json()["status"] == "awaiting_review"
 
 
+def test_escalated_case_needs_a_block_or_allow_before_it_closes(store, tmp_path, late_review_id):
+    replies = [gather(late_review_id), submit("ESCALATE", 0.7)]
+    with make_client(store, tmp_path, replies) as client:
+        case_id = client.post("/investigations", json={"transaction_id": late_review_id}).json()[
+            "investigation_id"
+        ]
+        approve = client.post(
+            f"/investigations/{case_id}/review", json={"analyst": "asha", "action": "approve"}
+        )
+        assert approve.status_code == 422 and "BLOCK or ALLOW" in approve.json()["detail"]
+        still_open = client.get(f"/investigations/{case_id}").json()
+        assert still_open["status"] == "awaiting_review"
+
+        escalate = client.post(
+            f"/investigations/{case_id}/review",
+            json={
+                "analyst": "asha",
+                "action": "override",
+                "final_decision": "ESCALATE",
+                "note": "Not sure.",
+            },
+        )
+        assert escalate.status_code == 422
+
+        decided = client.post(
+            f"/investigations/{case_id}/review",
+            json={
+                "analyst": "asha",
+                "action": "override",
+                "final_decision": "ALLOW",
+                "note": "Customer confirmed the purchase.",
+            },
+        ).json()
+        assert decided["status"] == "closed" and decided["final_decision"] == "ALLOW"
+
+
+def test_a_failed_run_is_interrupted_not_closed_and_resumes(store, tmp_path, late_review_id):
+    def outage(_messages):
+        raise RuntimeError("model API unavailable")
+
+    # The first model call works, the second fails, the retry after resume works.
+    replies = [gather(late_review_id), outage, submit("BLOCK", 0.85)]
+    with make_client(store, tmp_path, replies) as client:
+        started = client.post("/investigations", json={"transaction_id": late_review_id})
+        assert started.status_code == 201
+        body = started.json()
+        case_id = body["investigation_id"]
+        assert body["status"] == "interrupted" and "model API unavailable" in body["error"]
+        assert len(body["tools_called"]) == 4  # evidence gathered before the failure is kept
+
+        review = client.post(
+            f"/investigations/{case_id}/review", json={"analyst": "asha", "action": "approve"}
+        )
+        assert review.status_code == 409
+
+        resumed = client.post(f"/investigations/{case_id}/resume").json()
+        assert resumed["status"] == "awaiting_review" and resumed["error"] is None
+        assert len(resumed["tools_called"]) == 4  # the tools did not run again
+        assert client.post(f"/investigations/{case_id}/resume").status_code == 409
+
+
 def test_unknown_transaction_and_investigation(api):
     assert api.post("/investigations", json={"transaction_id": "TXN-NOPE"}).status_code == 404
     assert api.post("/investigations", json={"transaction_id": "bad id!"}).status_code == 422

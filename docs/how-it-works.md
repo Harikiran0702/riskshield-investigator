@@ -56,8 +56,9 @@ prepare -> agent <-> tools -> guardrails -> human_review (pauses) -> record
    - the agent says ALLOW on an amount 4 or more times the customer's average spend,
    - the agent says ALLOW while riskshield-ml cites two parts of an account-takeover pattern: a burst of activity, a new location, or a new device,
    - the agent says ALLOW while a payer-written memo reads like instructions to an AI (see below).
-5. **Human in the loop.** The graph pauses (a LangGraph interrupt) and saves its state to SQLite. An analyst approves the recommendation or overrides it with a reason. Nothing is blocked or allowed without that step.
-6. **Decision log.** Every closed case is written to `runtime/decisions.sqlite`: the agent's recommendation, the final decision, whether it was overridden and why, the tools called and the tokens used. Overrides are the raw material for the eval set.
+5. **Human in the loop.** The graph pauses (a LangGraph interrupt) and saves its state to SQLite. An analyst approves the recommendation or overrides it with a reason. The final decision is always BLOCK or ALLOW: an escalated case cannot be approved as it is, so the analyst has to decide it. Nothing is blocked or allowed without that step.
+6. **Stopping partway.** Every step is saved as it finishes. If a run stops before it reaches the analyst (for example the model API fails), the case shows as `interrupted`, never as closed, and `POST /investigations/{id}/resume` continues it from the last finished step without calling the tools again.
+7. **Decision log.** Every closed case is written to `runtime/decisions.sqlite`: the agent's recommendation, the final decision, whether it was overridden and why, the tools called and the tokens used. Overrides are the raw material for the eval set.
 
 Token usage is tracked per case. Set `INVESTIGATOR_INPUT_PRICE_PER_M` and `INVESTIGATOR_OUTPUT_PRICE_PER_M` (USD per million tokens, from the provider's pricing page) to get cost per case as well.
 
@@ -65,9 +66,10 @@ Token usage is tracked per case. Set `INVESTIGATOR_INPUT_PRICE_PER_M` and `INVES
 
 | Endpoint | What it does |
 |---|---|
-| `POST /investigations` | `{"transaction_id": "..."}`: runs the investigation and returns the case file, status `awaiting_review` |
+| `POST /investigations` | `{"transaction_id": "..."}`: runs the investigation and returns the case file, status `awaiting_review` (or `interrupted` if it stopped partway) |
 | `GET /investigations/{id}` | Current state: case file, guardrail notes, tools called, review, token use and cost |
-| `POST /investigations/{id}/review` | `{"analyst": "...", "action": "approve"}`, or `"override"` with `final_decision` and a `note`. Closes the case |
+| `POST /investigations/{id}/resume` | Continues an `interrupted` case from its last finished step |
+| `POST /investigations/{id}/review` | `{"analyst": "...", "action": "approve"}`, or `"override"` with `final_decision` (BLOCK or ALLOW) and a `note`. An escalated case needs the override. Closes the case |
 | `GET /health` | Liveness and model name |
 
 If `INVESTIGATOR_API_KEY` is set, every call except `/health` needs it in the `X-API-Key` header.

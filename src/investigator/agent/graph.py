@@ -33,7 +33,7 @@ from langgraph.graph.message import add_messages
 from langgraph.types import Checkpointer, interrupt
 from pydantic import ValidationError
 
-from investigator.agent.case_file import CaseFile, Review
+from investigator.agent.case_file import CaseFile, Review, review_problem
 from investigator.agent.decision_log import DecisionLog
 from investigator.agent.evidence import EvidenceGateway
 from investigator.agent.prompts import SYSTEM_PROMPT, task_message
@@ -336,6 +336,10 @@ def build_graph(
             }
         )
         review = Review.model_validate(answer)
+        problem = review_problem(state["recommendation"], review)
+        if problem:
+            # The case stays paused here; the caller checks this first and asks again.
+            raise ValueError(problem)
         final = review.final_decision or state["recommendation"]
         return {"review": review.model_dump(), "final_decision": final}
 

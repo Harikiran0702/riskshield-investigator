@@ -144,6 +144,21 @@ def test_same_invalid_case_file_twice_escalates_at_once(store, settings, late_re
     assert "same invalid case file" in paused.values["guardrails"][0]
 
 
+def test_escalated_case_cannot_be_closed_by_approving_it(store, settings, late_review_id):
+    model = ScriptedModel([gather(late_review_id), submit("ESCALATE", 0.7)])
+    # The MCP client's task group wraps the error, so look for it anywhere inside.
+    with pytest.raises(BaseException) as raised:
+        investigate(
+            store, settings, model, late_review_id, review={"analyst": "a", "action": "approve"}
+        )
+    errors, found = [raised.value], []
+    while errors:
+        e = errors.pop()
+        found.append(e)
+        errors.extend(getattr(e, "exceptions", ()))
+    assert any(isinstance(e, ValueError) and "BLOCK or ALLOW" in str(e) for e in found)
+
+
 def test_step_limit_escalates(store, late_review_id):
     settings = Settings(max_agent_steps=3)
     model = ScriptedModel([])  # only ever answers in text, never calls a tool

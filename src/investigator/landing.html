@@ -85,14 +85,14 @@
     before it is blocked or let through. This tool does the checking first. It looks up the customer's
     usual spending, similar past cases, why the model flagged the payment and the merchant's fraud
     record. Then it writes a short case file that recommends <b>block</b>, <b>allow</b> or
-    <b>escalate</b> (send it to a senior analyst). The analyst reads it and makes the call. The tool
-    never blocks anything on its own.</p>
+    <b>escalate</b> (leave the call to the analyst). The analyst reads it and decides: block or
+    allow. The tool never blocks anything on its own.</p>
     <p>Try the analyst's side below:</p>
   </div>
   <ol class="how">
     <li>1. Pick a flagged payment</li>
     <li>2. Read the case file the tool wrote</li>
-    <li>3. Approve or override it</li>
+    <li>3. Make the final call: block or allow</li>
     <li>4. See whether it really was fraud</li>
   </ol>
 
@@ -153,7 +153,6 @@ function renderQueue() {
 }
 
 function outcome(action, fraud) {
-  if (action === "ESCALATE") return [true, "A senior analyst would now look at it closely. Safe, but it costs their time."];
   if (action === "BLOCK") return fraud
     ? [true, "You stopped a fraudulent payment."]
     : [false, "Blocking a genuine customer is a bad experience and can lose the bank their business."];
@@ -189,10 +188,14 @@ function show(i) {
     <td>${esc(e.claim)}</td><td class="src">${esc(e.source)}</td></tr>`).join("");
   const guard = c.guardrails.length
     ? `<p class="guard">Safety rule applied: ${esc(c.guardrails[0])}</p>` : "";
-  const others = ["BLOCK", "ALLOW", "ESCALATE"].filter((a) => a !== c.recommendation);
+  // The analyst's call is always block or allow. An escalated case has nothing to approve.
+  const escalated = c.recommendation === "ESCALATE";
+  const others = ["BLOCK", "ALLOW"].filter((a) => a !== c.recommendation);
+  const agreedText = (agreed) => agreed === null ? "(the tool left this one to you)"
+    : agreed ? "(you agreed with the tool)" : "(you overrode the tool)";
   const actions = d ? `
     <div class="result ${d.right ? "good" : "bad"}">
-      <b>You chose ${label[d.action]}</b> ${d.agreed ? "(you agreed with the tool)" : "(you overrode the tool)"}.<br>
+      <b>You chose ${label[d.action]}</b> ${agreedText(d.agreed)}.<br>
       This payment was really <b>${c.was_fraud ? "fraud" : "the genuine customer"}</b>. ${d.text}
       ${d.agreed && !d.right ? "<br>The tool got this one wrong. That is why a person reviews every case." : ""}
     </div>
@@ -200,10 +203,12 @@ function show(i) {
       <button onclick="redo(${i})">Decide again</button>
       ${i + 1 < CASES.length ? `<button class="primary" onclick="pick(${i + 1})">Next payment</button>` : ""}
     </div>` : `
-    <div class="decide">
+    <div class="decide">${escalated ? `
+      <span style="color:#666">Your call:</span>
+      ${others.map((a) => `<button onclick="decide('${a}', null)">${label[a]}</button>`).join("")}` : `
       <button class="primary" onclick="decide('${c.recommendation}', true)">Approve: ${label[c.recommendation]}</button>
       <span style="color:#666">or override:</span>
-      ${others.map((a) => `<button onclick="decide('${a}', false)">${label[a]}</button>`).join("")}
+      ${others.map((a) => `<button onclick="decide('${a}', false)">${label[a]}</button>`).join("")}`}
     </div>`;
 
   document.getElementById("case").innerHTML = `

@@ -17,19 +17,25 @@ from investigator.agent.graph import bind_model, build_graph
 from investigator.agent.llm import build_chat_model, cost_usd
 from investigator.config import Settings
 
-CHOICES = {"a": "approve", "b": "BLOCK", "l": "ALLOW", "e": "ESCALATE"}
+DECISIONS = {"b": "BLOCK", "l": "ALLOW"}
 
 
 def _ask_review(recommendation: str) -> dict:
-    prompt = f"Approve {recommendation} [a], or override to BLOCK [b], ALLOW [l], ESCALATE [e]: "
-    while (choice := input(prompt).strip().lower()) not in CHOICES:
+    """Ask the analyst for the final call. An escalated case must be decided, not approved."""
+    if recommendation == "ESCALATE":
+        prompt, choices = "Escalated. Decide: BLOCK [b] or ALLOW [l]: ", DECISIONS
+    else:
+        other = "l" if recommendation == "BLOCK" else "b"
+        prompt = f"Approve {recommendation} [a], or override to {DECISIONS[other]} [{other}]: "
+        choices = {"a": "approve", other: DECISIONS[other]}
+    while (choice := input(prompt).strip().lower()) not in choices:
         pass
     if choice == "a":
         return {"analyst": "cli", "action": "approve"}
     note = ""
     while not note:
-        note = input("Reason for the override: ").strip()
-    return {"analyst": "cli", "action": "override", "final_decision": CHOICES[choice], "note": note}
+        note = input("Reason for the decision: ").strip()
+    return {"analyst": "cli", "action": "override", "final_decision": choices[choice], "note": note}
 
 
 async def run(transaction_id: str) -> None:

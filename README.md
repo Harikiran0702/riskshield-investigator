@@ -20,7 +20,7 @@ flowchart LR
 1. **Evidence tools (MCP server).** The customer's past payments, similar past cases and whether they were fraud, why riskshield-ml scored the payment as risky, and the merchant's fraud history. Tools only see data from before the payment.
 2. **Model (LangGraph).** It calls the tools, reads the results and submits a case file: the evidence, BLOCK / ALLOW / ESCALATE, and how sure it is. A case file that breaks the format is sent back to be fixed.
 3. **Safety rules.** Fixed checks that can only make the outcome more careful. For example, no automatic ALLOW on an amount 4 times the customer's usual spend.
-4. **Human review.** The run pauses until an analyst approves or overrides. Every decision is logged.
+4. **Human review.** The run pauses until an analyst approves or overrides. The final call is always block or allow, so an escalated case must be decided. Every decision is logged.
 
 It runs as one container on Google Cloud Run, with Gemini on Vertex AI.
 

@@ -5,6 +5,9 @@ from typing import Literal
 from pydantic import BaseModel, Field, model_validator
 
 Recommendation = Literal["BLOCK", "ALLOW", "ESCALATE"]
+# What actually happens to the payment. ESCALATE is only a recommendation: it hands the case
+# to an analyst, who must then block or allow it.
+FinalDecision = Literal["BLOCK", "ALLOW"]
 EVIDENCE_SOURCES = Literal[
     "get_customer_history", "find_similar_cases", "explain_score", "check_merchant"
 ]
@@ -58,7 +61,7 @@ class Review(BaseModel):
 
     analyst: str = Field(min_length=1, max_length=80)
     action: Literal["approve", "override"]
-    final_decision: Recommendation | None = None
+    final_decision: FinalDecision | None = None
     note: str = Field(default="", max_length=2000)
 
     @model_validator(mode="after")
@@ -68,3 +71,13 @@ class Review(BaseModel):
         if self.action == "approve" and self.final_decision is not None:
             raise ValueError("final_decision is only set when overriding")
         return self
+
+
+def review_problem(recommendation: str, review: Review) -> str | None:
+    """Why this review cannot close a case with this recommendation, or None if it can."""
+    if review.action == "approve" and recommendation == "ESCALATE":
+        return (
+            "This case was escalated, so the analyst must decide it: send action 'override' "
+            "with final_decision BLOCK or ALLOW and a note."
+        )
+    return None
